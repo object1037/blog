@@ -1,32 +1,74 @@
-import build from '@hono/vite-build/cloudflare-workers'
-import adapter from '@hono/vite-dev-server/cloudflare'
+import { mkdir, rename } from 'node:fs/promises'
+import path from 'node:path'
+import { cloudflare } from '@cloudflare/vite-plugin'
 import { init, parse } from 'es-module-lexer'
 import honox from 'honox/vite'
 import { defineConfig, type Plugin } from 'vite'
 
 export default defineConfig({
-  build: {
-    emptyOutDir: false,
+  environments: {
+    client: {
+      build: {
+        assetsDir: 'static',
+        manifest: true,
+        rollupOptions: { input: ['./app/client.ts', './app/styles/index.css'] },
+      },
+      optimizeDeps: {
+        entries: ['app/client.ts', 'app/islands/**/*.tsx'],
+        include: ['honox/vite/components'],
+      },
+    },
+    ssr: {
+      build: { minify: true },
+      // Routes are loaded with import.meta.glob, so the scanner misses their
+      // dependencies, and re-optimizing during startup crashes the dev server.
+      optimizeDeps: {
+        entries: ['app/**/*.{ts,tsx}', '!app/**/*.test.{ts,tsx}'],
+        include: ['hono', 'honox/vite/components'],
+      },
+    },
   },
   plugins: [
-    honox({
-      client: { input: ['./app/client.ts', './app/styles/index.css'] },
-      devServer: {
-        adapter,
-        handleHotUpdate: ({ server, modules }) => {
-          const isSSR = modules.some((mod) => mod._ssrModule)
-          if (isSSR) {
-            server.hot.send({ type: 'full-reload' })
-            return []
-          }
-          return modules
-        },
-      },
-    }),
+    // The Cloudflare plugin serves every request, so turn off HonoX's own server
+    honox({ devServer: { exclude: [/.*/] } }),
     clientOnly(),
-    build(),
+    clientFirst(),
+    reloadOnServerChange(),
+    cloudflare(),
   ],
 })
+
+// HonoX inlines dist/.vite/manifest.json into the Worker to resolve asset URLs,
+// but the Cloudflare plugin builds the Worker before the client by default.
+function clientFirst(): Plugin {
+  return {
+    name: 'client-first',
+    async buildApp(builder) {
+      const client = builder.environments.client
+      if (!client) return
+      await builder.build(client)
+      const { root } = builder.config
+      const manifest = path.resolve(root, 'dist/.vite/manifest.json')
+      await mkdir(path.dirname(manifest), { recursive: true })
+      await rename(
+        path.resolve(root, client.config.build.outDir, '.vite/manifest.json'),
+        manifest,
+      )
+    },
+  }
+}
+
+// The browser does not know about server-rendered modules, so tell it to reload
+function reloadOnServerChange(): Plugin {
+  return {
+    name: 'reload-on-server-change',
+    hotUpdate({ modules, server }) {
+      if (this.environment.name === 'ssr' && modules.length > 0) {
+        server.environments.client.hot.send({ type: 'full-reload' })
+      }
+    },
+  }
+}
 
 function clientOnly(): Plugin {
   return {

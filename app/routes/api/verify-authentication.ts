@@ -7,6 +7,7 @@ import {
 import { HTTPException } from 'hono/http-exception'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
+import { getExpectedOrigin } from '../../lib/expectedOrigin'
 import {
   authenticationRespSchema,
   stringifyCredentialSchema,
@@ -19,18 +20,13 @@ const getVerification = async (
   challenge: string,
   credential: WebAuthnCredential,
   expectedRPID: string,
-  originPort?: string,
+  requestUrl: string,
 ) => {
-  const expectedOrigin =
-    expectedRPID === 'localhost'
-      ? `http://localhost:${originPort}`
-      : `https://${expectedRPID}`
-
   try {
     return await verifyAuthenticationResponse({
       response: body,
       expectedChallenge: challenge,
-      expectedOrigin,
+      expectedOrigin: getExpectedOrigin(requestUrl, expectedRPID),
       expectedRPID,
       credential,
     })
@@ -70,7 +66,7 @@ export const POST = createRoute(
         authChallenge,
         credential,
         c.env.RP_ID,
-        c.env.ORIGIN_PORT,
+        c.req.url,
       )
     } catch (e) {
       console.error(e)

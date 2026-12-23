@@ -30,6 +30,7 @@ export default jsxRenderer(({ children, heading, isDashboard }) => {
         <link rel="icon" href="/favicon.ico" />
         <Link href="/app/styles/index.css" rel="stylesheet" />
         <Script src="/app/client.ts" async />
+        {import.meta.env.DEV && <script type="module" src="/@vite/client" />}
       </head>
       <body>
         <Header dashboard={!!isDashboard} />

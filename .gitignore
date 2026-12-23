@@ -3,8 +3,8 @@ dist/
 
 # dev
 .hono/
+.cloudflare/
 .wrangler/
-worker-configuration.d.ts
 .yarn/
 !.yarn/releases
 .vscode/*

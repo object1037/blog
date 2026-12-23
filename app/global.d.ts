@@ -12,7 +12,7 @@ declare module 'hono' {
       credential: WebAuthnCredential | undefined
       sessionId: string | undefined
     }
-    Bindings: CloudflareEnv
+    Bindings: Cloudflare.Env
   }
 
   interface ContextRenderer {
