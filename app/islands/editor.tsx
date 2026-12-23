@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { css } from '../../styled-system/css'
 import { grid } from '../../styled-system/patterns'
 import { LucideIcon } from '../components/lucideIcon'
+import { ModelPicker } from '../components/modelPicker'
 import { Preview } from '../components/preview'
 import { highlight, initHighlighter } from '../lib/highlight.client'
 import { markdownToBlocks } from '../lib/markdown'
@@ -66,6 +67,7 @@ export const Editor = ({
   const [prediction, setPrediction] = useState<string>('')
   const [isComposing, setIsComposing] = useState(false)
   const [predictionEnabled, setPredictionEnabled] = useState(true)
+  const [unavailableModel, setUnavailableModel] = useState<string | null>(null)
   const blocks = useMemo(() => markdownToBlocks(content), [content])
 
   useEffect(() => {
@@ -121,10 +123,14 @@ export const Editor = ({
           body: JSON.stringify({ content }),
         })
 
-        const { response } = v.parse(
-          v.object({ response: v.string() }),
+        const { response, unavailableModel } = v.parse(
+          v.object({
+            response: v.string(),
+            unavailableModel: v.nullable(v.string()),
+          }),
           await predictResult.json(),
         )
+        setUnavailableModel(unavailableModel)
 
         const replaced = response.replaceAll('\n', ' ').trim()
         setPrediction(replaced)
@@ -222,49 +228,55 @@ export const Editor = ({
   }
 
   return (
-    <div class={layoutStyle}>
-      <form
-        method="post"
-        action="/new"
-        onSubmit={(e) => submitHandler(e as SubmitEvent)}
-      >
-        <div class={container} ref={editorPaneRef}>
-          <pre ref={codeBlockRef} class={preStyle}>
-            {getInsertedContent(content, cursorPos, prediction)}
-          </pre>
-          <textarea
-            name="content"
-            value={content}
-            ref={textareaRef}
-            onChange={(e) => {
-              setContent((e.target as HTMLTextAreaElement).value)
-              setCursorPos((e.target as HTMLTextAreaElement).selectionStart)
-              updateTextareaHeight()
-            }}
-            onKeyDown={(e) =>
-              handleKeydown(e, isComposing, prediction, setPrediction)
-            }
-            onCompositionStart={() => setIsComposing(true)}
-            onCompositionEnd={() => setIsComposing(false)}
-            onSelectionChange={() => setPrediction('')}
-            class={editorStyle}
-          />
-        </div>
-        <div class={buttonContainer}>
-          <button type="submit" class={submitBStyle}>
-            <LucideIcon icon={CloudUpload} title="Submit" />
-          </button>
-          <button
-            type="button"
-            class={predictionEnabled ? buttonStyle : disabledBStyle}
-            onClick={() => setPredictionEnabled(!predictionEnabled)}
-          >
-            <LucideIcon icon={Brain} title="Toggle AI suggestion" />
-          </button>
-        </div>
-        <input type="hidden" name="id" value={id} />
-      </form>
-      <Preview blocks={blocks} paneRef={previewPaneRef} />
-    </div>
+    <>
+      <ModelPicker
+        unavailableModel={unavailableModel}
+        onChange={() => setUnavailableModel(null)}
+      />
+      <div class={layoutStyle}>
+        <form
+          method="post"
+          action="/new"
+          onSubmit={(e) => submitHandler(e as SubmitEvent)}
+        >
+          <div class={container} ref={editorPaneRef}>
+            <pre ref={codeBlockRef} class={preStyle}>
+              {getInsertedContent(content, cursorPos, prediction)}
+            </pre>
+            <textarea
+              name="content"
+              value={content}
+              ref={textareaRef}
+              onChange={(e) => {
+                setContent((e.target as HTMLTextAreaElement).value)
+                setCursorPos((e.target as HTMLTextAreaElement).selectionStart)
+                updateTextareaHeight()
+              }}
+              onKeyDown={(e) =>
+                handleKeydown(e, isComposing, prediction, setPrediction)
+              }
+              onCompositionStart={() => setIsComposing(true)}
+              onCompositionEnd={() => setIsComposing(false)}
+              onSelectionChange={() => setPrediction('')}
+              class={editorStyle}
+            />
+          </div>
+          <div class={buttonContainer}>
+            <button type="submit" class={submitBStyle}>
+              <LucideIcon icon={CloudUpload} title="Submit" />
+            </button>
+            <button
+              type="button"
+              class={predictionEnabled ? buttonStyle : disabledBStyle}
+              onClick={() => setPredictionEnabled(!predictionEnabled)}
+            >
+              <LucideIcon icon={Brain} title="Toggle AI suggestion" />
+            </button>
+          </div>
+          <input type="hidden" name="id" value={id} />
+        </form>
+        <Preview blocks={blocks} paneRef={previewPaneRef} />
+      </div>
+    </>
   )
 }
