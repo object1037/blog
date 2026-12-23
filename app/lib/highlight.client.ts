@@ -67,6 +67,25 @@ export const highlight = (
   paintTokenHighlights(codeBlock, tokens)
 }
 
+/** Repaint every code block under `root`, dropping ranges of replaced ones */
+export const highlightCodeBlocks = (root: HTMLElement) => {
+  initHighlighter()
+  for (const tokenType of tokenTypes) {
+    CSS.highlights.get(tokenType)?.forEach((range, key, parent) => {
+      if (root.contains(range.startContainer)) {
+        parent.delete(key)
+      }
+    })
+  }
+  for (const codeBlock of root.querySelectorAll<HTMLElement>('pre code')) {
+    const language = codeBlock.className.replace('language-', '')
+    // The language name may still be incomplete while typing
+    if (language in Prism.languages) {
+      highlight(codeBlock, codeBlock.textContent, language, false)
+    }
+  }
+}
+
 const tokenTypes = [
   'atrule',
   'attr-name',

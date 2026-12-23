@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'hono/jsx'
-import { Brain, ChevronRight, CloudUpload } from 'lucide'
+import { useEffect, useMemo, useRef, useState } from 'hono/jsx'
+import { Brain, CloudUpload } from 'lucide'
 import * as v from 'valibot'
 import { css } from '../../styled-system/css'
+import { grid } from '../../styled-system/patterns'
 import { LucideIcon } from '../components/lucideIcon'
+import { Preview } from '../components/preview'
 import { highlight, initHighlighter } from '../lib/highlight.client'
+import { markdownToBlocks } from '../lib/markdown'
+import { createScrollSync } from '../lib/scrollSync.client'
 
 const handleKeydown = (
   e: KeyboardEvent,
@@ -54,16 +58,32 @@ export const Editor = ({
 }) => {
   const codeBlockRef = useRef<HTMLElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const editorPaneRef = useRef<HTMLDivElement>(null)
+  const previewPaneRef = useRef<HTMLDivElement>(null)
+  const scrollSyncRef = useRef<ReturnType<typeof createScrollSync>>(null)
   const [content, setContent] = useState(initialValue)
   const [cursorPos, setCursorPos] = useState<number | undefined>(undefined)
   const [prediction, setPrediction] = useState<string>('')
   const [isComposing, setIsComposing] = useState(false)
   const [predictionEnabled, setPredictionEnabled] = useState(true)
+  const blocks = useMemo(() => markdownToBlocks(content), [content])
 
   useEffect(() => {
     initHighlighter()
     updateTextareaHeight()
+
+    const editorPane = editorPaneRef.current
+    const source = codeBlockRef.current
+    const previewPane = previewPaneRef.current
+    if (!editorPane || !source || !previewPane) return
+    const scrollSync = createScrollSync(editorPane, source, previewPane)
+    scrollSyncRef.current = scrollSync
+    return scrollSync.destroy
   }, [])
+
+  useEffect(() => {
+    scrollSyncRef.current?.syncFrom('editor')
+  }, [blocks])
 
   useEffect(() => {
     highlight(
@@ -117,6 +137,11 @@ export const Editor = ({
     }
   }
 
+  const layoutStyle = grid({
+    position: 'relative',
+    columns: 2,
+    mb: '6',
+  })
   const container = css({
     position: 'relative',
     w: 'full',
@@ -191,60 +216,55 @@ export const Editor = ({
   })
 
   const submitHandler = (e: SubmitEvent) => {
-    const formData = new FormData(e.target as HTMLFormElement, e.submitter)
-    const action = formData.get('action')
-    if (
-      action === 'submit' &&
-      !window.confirm('Are you sure you want to submit?')
-    ) {
+    if (!window.confirm('Are you sure you want to submit?')) {
       e.preventDefault()
     }
   }
 
   return (
-    <form
-      method="post"
-      action="/new"
-      onSubmit={(e) => submitHandler(e as SubmitEvent)}
-    >
-      <div class={container}>
-        <pre ref={codeBlockRef} class={preStyle}>
-          {getInsertedContent(content, cursorPos, prediction)}
-        </pre>
-        <textarea
-          name="content"
-          value={content}
-          ref={textareaRef}
-          onChange={(e) => {
-            setContent((e.target as HTMLTextAreaElement).value)
-            setCursorPos((e.target as HTMLTextAreaElement).selectionStart)
-            updateTextareaHeight()
-          }}
-          onKeyDown={(e) =>
-            handleKeydown(e, isComposing, prediction, setPrediction)
-          }
-          onCompositionStart={() => setIsComposing(true)}
-          onCompositionEnd={() => setIsComposing(false)}
-          onSelectionChange={() => setPrediction('')}
-          class={editorStyle}
-        />
-      </div>
-      <div class={buttonContainer}>
-        <button type="submit" name="action" value="submit" class={submitBStyle}>
-          <LucideIcon icon={CloudUpload} title="Submit" />
-        </button>
-        <button type="submit" name="action" value="preview" class={buttonStyle}>
-          <LucideIcon icon={ChevronRight} title="Preview" />
-        </button>
-        <button
-          type="button"
-          class={predictionEnabled ? buttonStyle : disabledBStyle}
-          onClick={() => setPredictionEnabled(!predictionEnabled)}
-        >
-          <LucideIcon icon={Brain} title="Toggle AI suggestion" />
-        </button>
-      </div>
-      <input type="hidden" name="id" value={id} />
-    </form>
+    <div class={layoutStyle}>
+      <form
+        method="post"
+        action="/new"
+        onSubmit={(e) => submitHandler(e as SubmitEvent)}
+      >
+        <div class={container} ref={editorPaneRef}>
+          <pre ref={codeBlockRef} class={preStyle}>
+            {getInsertedContent(content, cursorPos, prediction)}
+          </pre>
+          <textarea
+            name="content"
+            value={content}
+            ref={textareaRef}
+            onChange={(e) => {
+              setContent((e.target as HTMLTextAreaElement).value)
+              setCursorPos((e.target as HTMLTextAreaElement).selectionStart)
+              updateTextareaHeight()
+            }}
+            onKeyDown={(e) =>
+              handleKeydown(e, isComposing, prediction, setPrediction)
+            }
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={() => setIsComposing(false)}
+            onSelectionChange={() => setPrediction('')}
+            class={editorStyle}
+          />
+        </div>
+        <div class={buttonContainer}>
+          <button type="submit" class={submitBStyle}>
+            <LucideIcon icon={CloudUpload} title="Submit" />
+          </button>
+          <button
+            type="button"
+            class={predictionEnabled ? buttonStyle : disabledBStyle}
+            onClick={() => setPredictionEnabled(!predictionEnabled)}
+          >
+            <LucideIcon icon={Brain} title="Toggle AI suggestion" />
+          </button>
+        </div>
+        <input type="hidden" name="id" value={id} />
+      </form>
+      <Preview blocks={blocks} paneRef={previewPaneRef} />
+    </div>
   )
 }

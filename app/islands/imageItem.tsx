@@ -2,83 +2,102 @@ import { useState } from 'hono/jsx'
 import { Trash } from 'lucide'
 import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
+import { imageMarkdown, imageUrl } from '../lib/imageFile'
 
 export const ImageItem = ({
   image,
-  setImages,
+  deletable,
+  onDelete,
 }: {
   image: string
-  setImages: (u: (c: string[]) => string[]) => void
+  deletable: boolean
+  onDelete: () => void
 }) => {
   const [copied, setCopied] = useState(false)
 
   const copyBStyle = css({
-    p: '2',
-    pr: '8',
+    display: 'block',
     w: 'full',
-    textAlign: 'left',
-    whiteSpace: 'pre',
-    textOverflow: 'ellipsis',
-    overflow: 'hidden',
+    aspectRatio: 'landscape',
+    p: '1',
     cursor: 'copy',
     rounded: 'lg',
-    transition: 'background',
+    borderWidth: '1px',
+    transition: 'colors',
+  })
+  const imageStyle = css({
+    w: 'full',
+    h: 'full',
+    objectFit: 'contain',
+    rounded: 'sm',
   })
   const deleteBStyle = css({
     position: 'absolute',
-    right: '1',
-    top: '1',
+    right: '2',
+    top: '2',
     p: '2',
     rounded: 'sm',
+    borderWidth: '1px',
+    borderColor: 'neutral.200',
     bg: 'neutral.50',
+    cursor: 'pointer',
     transition: 'background',
     _hover: {
       bg: 'red.200',
     },
   })
-  const normalBg = css({
+  const normalColor = css({
+    borderColor: 'neutral.200',
+    bg: 'neutral.100',
     _hover: {
-      bg: 'neutral.200',
+      borderColor: 'neutral.400',
     },
   })
-  const copiedBg = css({
+  const copiedColor = css({
     bg: 'emerald.100',
+    borderColor: 'emerald.300',
   })
 
-  const handleCopy = async (image: string) => {
-    await navigator.clipboard.writeText(`/images/${image}`)
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(imageMarkdown(image))
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
-  const handleDelete = async (image: string) => {
+  const handleDelete = async () => {
     if (!window.confirm(`Delete image ${image}?`)) {
       return
     }
-    const res = await fetch(`/images/${image}`, {
+    const res = await fetch(imageUrl(image), {
       method: 'DELETE',
     })
     if (!res.ok) {
       console.error('Failed to delete image')
+      return
     }
-    setImages((prev) => prev?.filter((img) => img !== image))
+    onDelete()
   }
 
   return (
     <>
       <button
         type="button"
-        onClick={() => handleCopy(image)}
-        class={cx(copyBStyle, copied ? copiedBg : normalBg)}
+        aria-label={`Copy ${image}`}
+        onClick={handleCopy}
+        class={cx(copyBStyle, copied ? copiedColor : normalColor)}
       >
-        {image}
+        <img
+          src={imageUrl(image)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class={imageStyle}
+        />
       </button>
-      <button
-        type="button"
-        onClick={() => handleDelete(image)}
-        class={deleteBStyle}
-      >
-        <LucideIcon icon={Trash} title="Delete" />
-      </button>
+      {deletable && (
+        <button type="button" onClick={handleDelete} class={deleteBStyle}>
+          <LucideIcon icon={Trash} title="Delete" />
+        </button>
+      )}
     </>
   )
 }

@@ -36,7 +36,6 @@ export const POST = createRoute(
     'form',
     v.object({
       content: v.string(),
-      action: v.string(),
       id: v.union([
         v.literal(''),
         v.pipe(v.string(), v.transform(Number), v.number()),
@@ -44,7 +43,7 @@ export const POST = createRoute(
     }),
   ),
   async (c) => {
-    const { content, action, id: idUnion } = c.req.valid('form')
+    const { content, id: idUnion } = c.req.valid('form')
     const result = parseMarkdown(typeof content === 'string' ? content : '')
 
     const id = idUnion === '' ? undefined : idUnion
@@ -58,20 +57,6 @@ export const POST = createRoute(
           id={id}
           content={content}
           errors={result.errors}
-          images={objects.map((obj) => obj.key)}
-        />,
-        head,
-      )
-    }
-
-    if (action === 'preview') {
-      const { objects } = await c.env.BUCKET.list()
-
-      return c.render(
-        <EditPage
-          id={id}
-          content={content}
-          errors={[]}
           images={objects.map((obj) => obj.key)}
         />,
         head,
