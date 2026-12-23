@@ -6,6 +6,7 @@ import {
 import { HTTPException } from 'hono/http-exception'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
+import { getExpectedOrigin } from '../../lib/expectedOrigin'
 import {
   registrationRespSchema,
   stringifyCredentialSchema,
@@ -16,18 +17,13 @@ const getVerification = async (
   body: RegistrationResponseJSON,
   challenge: string,
   expectedRPID: string,
-  originPort?: string,
+  requestUrl: string,
 ) => {
-  const expectedOrigin =
-    expectedRPID === 'localhost'
-      ? `http://localhost:${originPort}`
-      : `https://${expectedRPID}`
-
   try {
     return await verifyRegistrationResponse({
       response: body,
       expectedChallenge: challenge,
-      expectedOrigin,
+      expectedOrigin: getExpectedOrigin(requestUrl, expectedRPID),
       expectedRPID,
     })
   } catch (e) {
@@ -59,7 +55,7 @@ export const POST = createRoute(
         registrationResponse,
         regChallenge,
         c.env.RP_ID,
-        c.env.ORIGIN_PORT,
+        c.req.url,
       )
     } catch (e) {
       console.error(e)
