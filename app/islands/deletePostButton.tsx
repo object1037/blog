@@ -1,5 +1,5 @@
-import { css } from 'hono/css'
 import { Trash } from 'lucide'
+import { css } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 
 export const DeletePostButton = ({ id }: { id: number }) => {
@@ -12,25 +12,25 @@ export const DeletePostButton = ({ id }: { id: number }) => {
     }
   }
 
-  const buttonStyle = css`
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    border: 1px solid #ef4444;
-    border-radius: 0.25rem;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition-duration: 0.15s;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-property: color background-color;
-    color: #ef4444;
-    &:hover {
-      color: #fafafa;
-      background-color: #ef4444;
-    }
-  `
+  const buttonStyle = css({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '2',
+    borderWidth: '1px',
+    borderColor: 'red.500',
+    rounded: 'sm',
+    py: '1',
+    px: '2',
+    fontSize: 'sm',
+    fontWeight: 'medium',
+    cursor: 'pointer',
+    transition: 'colors',
+    color: 'red.500',
+    _hover: {
+      color: 'neutral.50',
+      bg: 'red.500',
+    },
+  })
 
   return (
     <button type="button" onClick={() => handleDelete(id)} class={buttonStyle}>

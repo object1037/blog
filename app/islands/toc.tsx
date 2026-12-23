@@ -1,5 +1,5 @@
-import { css, cx } from 'hono/css'
 import { useEffect, useState } from 'hono/jsx'
+import { css, cx } from '../../styled-system/css'
 import { getToC, type ToCEl } from '../lib/getToC.client'
 
 export const ToCSub = ({
@@ -9,31 +9,29 @@ export const ToCSub = ({
   toc: ToCEl[]
   setOpen?: ((open: boolean) => void) | undefined
 }) => {
-  const tocLinkStyle = css`
-    display: inline-block;
-    padding: 0.25rem 0;
-    color: #404040;
-    width: 100%;
-    padding-right: 1.5rem;
-    border-left: 1px solid #d4d4d4;
-    &:target-before {
-      border-left: 1px solid #d4d4d4;
-    }
-    &:target-current {
-      border-left: 1px solid #a3a3a3;
-      background-color: #f5f5f5;
-    }
-    &:target-after {
-      border-left: 1px solid #e5e5e5;
-    }
-  `
-  const h2LinkStyle = css`
-    font-weight: 500;
-    padding-left: 1.5rem;
-  `
-  const h3LinkStyle = css`
-    padding-left: 2.5rem;
-  `
+  const tocLinkStyle = css({
+    display: 'inline-block',
+    py: '1',
+    pr: '6',
+    color: 'neutral.700',
+    w: 'full',
+    borderLeftWidth: '1px',
+    borderColor: 'neutral.300',
+    '&:target-current': {
+      borderColor: 'neutral.400',
+      bg: 'neutral.100',
+    },
+    '&:target-after': {
+      borderColor: 'neutral.200',
+    },
+  })
+  const h2LinkStyle = css({
+    fontWeight: 'medium',
+    pl: '6',
+  })
+  const h3LinkStyle = css({
+    pl: '10',
+  })
 
   return (
     <ol>
@@ -65,18 +63,21 @@ export const ToC = () => {
     setToC(getToC())
   }, [])
 
-  const tocHeadingStyle = css`
-    position: sticky;
-    top: 0;
-    padding: 1rem 1.5rem 0.5rem 1.5rem;
-    background-color: #fafafa;
-    font-weight: 600;
-    border-left: 1px solid #d4d4d4;
-  `
-  const navStyle = css`
-    padding-bottom: 0.5rem;
-    scroll-target-group: auto;
-  `
+  const tocHeadingStyle = css({
+    position: 'sticky',
+    top: '0',
+    pt: '4',
+    px: '6',
+    pb: '2',
+    bg: 'neutral.50',
+    fontWeight: 'semibold',
+    borderLeftWidth: '1px',
+    borderColor: 'neutral.300',
+  })
+  const navStyle = css({
+    pb: '2',
+    scrollTargetGroup: 'auto',
+  })
 
   return (
     <nav class={navStyle}>

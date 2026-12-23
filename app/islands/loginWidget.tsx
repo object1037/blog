@@ -4,9 +4,9 @@ import {
   startAuthentication,
   startRegistration,
 } from '@simplewebauthn/browser'
-import { css } from 'hono/css'
 import { KeyRound } from 'lucide'
 import * as v from 'valibot'
+import { css } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { resolveSafeNextPath } from '../lib/safeRedirect'
 import { creationOptionSchema, requestOptionSchema } from '../lib/webauthn'
@@ -121,19 +121,20 @@ export const LoginWidget = ({ nextPath }: { nextPath: string | undefined }) => {
     }
   }
 
-  const loginBStyle = css`
-    display: flex;
-    align-items: center;
-    font-weight: 500;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-radius: 0.25rem;
-    cursor: pointer;
-    transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-    &:hover {
-      background-color: #e5e5e5;
-    }
-  `
+  const loginBStyle = css({
+    display: 'flex',
+    alignItems: 'center',
+    fontWeight: 'medium',
+    gap: '2',
+    py: '2',
+    px: '4',
+    rounded: 'sm',
+    cursor: 'pointer',
+    transition: 'background',
+    _hover: {
+      bg: 'neutral.200',
+    },
+  })
 
   return (
     <div>

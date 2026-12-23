@@ -1,6 +1,6 @@
-import { css } from 'hono/css'
 import { useState } from 'hono/jsx'
 import { Check, Copy } from 'lucide'
+import { css } from '../../styled-system/css'
 import { TwitterIcon } from '../components/brandIcons'
 import { IconLink } from '../components/iconLink'
 import { LucideIcon } from '../components/lucideIcon'
@@ -19,29 +19,30 @@ export const Share = ({ title, url }: { title: string; url: string }) => {
 
   const text = `${title}｜ゆるふわインターネット\n`
 
-  const headingStyle = css`
-    font-size: 0.75rem;
-    font-weight: 500;
-    margin-right: 1rem;
-  `
-  const containerStyle = css`
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    padding: 0.5rem 0;
-    margin: 1.5rem 0;
-    color: #404040;
-    border-top: 1px solid #e5e5e5;
-  `
-  const buttonStyle = css`
-    font-size: 1.25rem;
-    padding: 0.375rem;
-    cursor: pointer;
-    transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
-    &:hover {
-      color: #a3a3a3;
-    }
-  `
+  const headingStyle = css({
+    fontSize: 'xs',
+    fontWeight: 'medium',
+    mr: '4',
+  })
+  const containerStyle = css({
+    display: 'flex',
+    gap: '2',
+    alignItems: 'center',
+    py: '2',
+    my: '6',
+    color: 'neutral.700',
+    borderTopWidth: '1px',
+    borderColor: 'neutral.200',
+  })
+  const buttonStyle = css({
+    fontSize: 'xl',
+    p: '1.5',
+    cursor: 'pointer',
+    transition: 'colors',
+    _hover: {
+      color: 'neutral.400',
+    },
+  })
   return (
     <section class={containerStyle}>
       <h2 class={headingStyle}>SHARE</h2>
