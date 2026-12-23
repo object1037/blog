@@ -12,6 +12,6 @@ My blog built with [HonoX](https://github.com/honojs/honox).
 
 - Cloudflare Workers
   - D1 (blog posts)
-  - KV (auth info)
+  - KV (auth info, selected AI model)
   - R2 (images)
   - AI (text prediction)
