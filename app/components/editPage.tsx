@@ -1,10 +1,8 @@
 import { css } from '../../styled-system/css'
-import { grid } from '../../styled-system/patterns'
 import { DeletePostButton } from '../islands/deletePostButton'
 import { Editor } from '../islands/editor'
 import { ImageWidget } from '../islands/imageWidget'
 import { Meta } from './meta'
-import { Preview } from './preview'
 
 export const head = {
   heading: 'New Post',
@@ -22,15 +20,14 @@ export const EditPage = ({
   errors: string[]
   images: string[]
 }) => {
-  const containerStyle = grid({
+  const containerStyle = css({
     position: 'relative',
     w: '[calc(100svw - 1.75rem)]',
     maxW: '6xl',
     left: '[50%]',
     transform: 'translateX(-50%)',
-    columns: 2,
-    mb: '6',
   })
+  const errorStyle = css({ pl: '8', mb: '4', color: 'red.700' })
   const dangerZoneStyle = css({
     borderTopWidth: '1px',
     borderColor: 'neutral.200',
@@ -42,10 +39,18 @@ export const EditPage = ({
     <>
       <Meta title="Edit Post" />
       <div class={containerStyle}>
+        {errors.length > 0 && (
+          <ul class={errorStyle}>
+            {errors.map((error) => (
+              <li key={error} class={css({ listStyleType: 'disc' })}>
+                {error}
+              </li>
+            ))}
+          </ul>
+        )}
         <Editor initialValue={content} id={id} />
-        <Preview content={content} errors={errors} />
+        <ImageWidget images={images} />
       </div>
-      <ImageWidget images={images} />
       {id && (
         <div class={dangerZoneStyle}>
           <DeletePostButton id={id} />

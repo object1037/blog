@@ -1,21 +1,47 @@
 import { useState } from 'hono/jsx'
-import { Upload } from 'lucide'
+import { Trash, Upload } from 'lucide'
 import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
+import { imageMarkdown, imageUrl } from '../lib/imageFile'
 import { convertToWebp } from '../lib/webp.client'
-import { ImageFinder } from './imageFinder'
+import { ImageItem } from './imageItem'
 
 export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
   const [images, setImages] = useState(initImages)
   const [copied, setCopied] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [isDeleting, setIsDeleting] = useState(false)
 
   const wrapperStyle = css({
     display: 'flex',
-    gap: '3',
-    justifyContent: 'space-between',
-    alignItems: 'start',
+    gap: '2',
+    alignItems: 'center',
+    mb: '3',
   })
-  const uploadButtonStyle = css({
+  const searchBoxStyle = css({
+    flexGrow: '1',
+    minW: '0',
+    p: '2',
+    rounded: 'lg',
+    borderWidth: '1px',
+    borderColor: 'neutral.200',
+    transition: 'colors',
+    _focusVisible: {
+      outline: 'none',
+      borderColor: 'neutral.400',
+    },
+  })
+  const listStyle = css({
+    display: 'grid',
+    gridTemplateColumns: '[repeat(auto-fill, minmax(token(sizes.40), 1fr))]',
+    gap: '2',
+    maxH: 'md',
+    overflow: 'auto',
+  })
+  const itemStyle = css({
+    position: 'relative',
+  })
+  const buttonStyle = css({
     display: 'inline-block',
     fontSize: 'xl',
     p: '2.5',
@@ -33,6 +59,10 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
   const copiedColor = css({
     bg: 'emerald.100',
     borderColor: 'emerald.300',
+  })
+  const deletingColor = css({
+    bg: 'red.200',
+    borderColor: 'red.300',
   })
   const h2Style = css({
     fontSize: '2xl',
@@ -56,7 +86,7 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
     const formData = new FormData()
     formData.append('file', webp)
     try {
-      const res = await fetch(`/images/${webp.name}`, {
+      const res = await fetch(imageUrl(webp.name), {
         method: 'PUT',
         body: formData,
       })
@@ -65,10 +95,14 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
       }
     } catch (e) {
       console.error(e)
+      return
     }
 
-    setImages((prev) => [...prev, webp.name])
-    await navigator.clipboard.writeText(`/images/${webp.name}`)
+    setImages((prev) => [
+      webp.name,
+      ...prev.filter((image) => image !== webp.name),
+    ])
+    await navigator.clipboard.writeText(imageMarkdown(webp.name))
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
@@ -77,11 +111,26 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
     <>
       <h2 class={h2Style}>Image</h2>
       <div class={wrapperStyle}>
-        <ImageFinder images={images} setImages={setImages} />
-        <form>
+        <input
+          type="search"
+          name="search"
+          placeholder="Search images"
+          class={searchBoxStyle}
+          value={searchTerm}
+          onInput={(e) => setSearchTerm((e.target as HTMLInputElement).value)}
+        />
+        <button
+          type="button"
+          aria-pressed={isDeleting ? 'true' : 'false'}
+          class={cx(buttonStyle, isDeleting ? deletingColor : normalColor)}
+          onClick={() => setIsDeleting(!isDeleting)}
+        >
+          <LucideIcon icon={Trash} title="Toggle delete buttons" />
+        </button>
+        <form class={css({ display: 'flex' })}>
           <label
             for="fileInput"
-            class={cx(uploadButtonStyle, copied ? copiedColor : normalColor)}
+            class={cx(buttonStyle, copied ? copiedColor : normalColor)}
           >
             <LucideIcon icon={Upload} title="Add image" />
           </label>
@@ -95,6 +144,23 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
           />
         </form>
       </div>
+      <ul class={listStyle}>
+        {images
+          .filter((image) =>
+            image.toLowerCase().includes(searchTerm.toLowerCase()),
+          )
+          .map((image) => (
+            <li key={image} class={itemStyle}>
+              <ImageItem
+                image={image}
+                deletable={isDeleting}
+                onDelete={() =>
+                  setImages((prev) => prev.filter((img) => img !== image))
+                }
+              />
+            </li>
+          ))}
+      </ul>
     </>
   )
 }

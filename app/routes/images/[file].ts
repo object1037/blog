@@ -4,19 +4,10 @@ import { etag } from 'hono/etag'
 import { HTTPException } from 'hono/http-exception'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
+import { imageFileNameSchema } from '../../lib/imageFile'
 import { requireAuth } from '../../middlewares/requireAuth'
 import { purgeImageCache } from '../../services/cache'
 
-type imageFileName = `${string}-${string}-${number}:${number}.webp`
-
-export const imageFileNameRegex = /^(.+)-([^:-]+)-(\d+):(\d+)\.webp$/
-
-export const imageFileNameSchema = v.custom<imageFileName>((input) => {
-  if (typeof input !== 'string') {
-    return false
-  }
-  return imageFileNameRegex.test(input)
-})
 const imageFileSchema = v.pipe(
   v.file(),
   v.mimeType(['image/webp']),

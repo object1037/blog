@@ -12,10 +12,10 @@ import { Share } from '../../../islands/share'
 import { ToC } from '../../../islands/toc'
 import { ToCMobile } from '../../../islands/tocMobile'
 import { getDatetime } from '../../../lib/getDatetime'
+import { markdownToHtml } from '../../../lib/markdown'
 import { requireAuth } from '../../../middlewares/requireAuth'
 import { purgePostCache } from '../../../services/cache'
 import { deletePost, getPostByID } from '../../../services/db'
-import { markdownToHtml } from '../../../services/markdown'
 
 const paramSchema = v.object({
   id: v.pipe(v.string(), v.transform(Number), v.number()),
