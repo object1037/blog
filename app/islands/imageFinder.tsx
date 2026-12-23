@@ -1,5 +1,5 @@
-import { css } from 'hono/css'
 import { useState } from 'hono/jsx'
+import { css } from '../../styled-system/css'
 import { ImageItem } from './imageItem'
 
 export const ImageFinder = ({
@@ -11,29 +11,30 @@ export const ImageFinder = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('')
 
-  const wrapperStyle = css`
-    flex-grow: 1;
-    min-width: 0;
-  `
-  const searchBoxStyle = css`
-    padding: 0.5rem;
-    margin-bottom: 0.25rem;
-    width: 100%;
-    border-radius: 0.5rem;
-    border: 1px solid #e5e5e5;
-    &:focus-visible {
-      outline: none;
-      border-color: #a3a3a3;
-    }
-    transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  `
-  const searchResultStyle = css`
-    max-height: 10rem;
-    overflow: auto;
-  `
-  const itemStyle = css`
-    position: relative;
-  `
+  const wrapperStyle = css({
+    flexGrow: '1',
+    minW: '0',
+  })
+  const searchBoxStyle = css({
+    p: '2',
+    mb: '1',
+    w: 'full',
+    rounded: 'lg',
+    borderWidth: '1px',
+    borderColor: 'neutral.200',
+    transition: 'colors',
+    _focusVisible: {
+      outline: 'none',
+      borderColor: 'neutral.400',
+    },
+  })
+  const searchResultStyle = css({
+    maxH: '40',
+    overflow: 'auto',
+  })
+  const itemStyle = css({
+    position: 'relative',
+  })
 
   return (
     <div class={wrapperStyle}>

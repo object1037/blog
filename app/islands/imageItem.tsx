@@ -1,6 +1,6 @@
-import { css, cx } from 'hono/css'
 import { useState } from 'hono/jsx'
 import { Trash } from 'lucide'
+import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 
 export const ImageItem = ({
@@ -12,44 +12,38 @@ export const ImageItem = ({
 }) => {
   const [copied, setCopied] = useState(false)
 
-  const transitionStyle = css`
-    transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  `
-  const copyBStyle = css`
-    padding: 0.5rem;
-    padding-right: 2rem;
-    width: 100%;
-    text-align: left;
-    white-space: pre;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    cursor: copy;
-    border-radius: 0.5rem;
-    ${transitionStyle}
-  `
-  const deleteBStyle = css`
-    position: absolute;
-    right: 0.25rem;
-    top: 0.25rem;
-    padding: 0.5rem;
-    border-radius: 0.25rem;
-    background-color: #fafafa;
-    &:hover {
-      background-color: #fecaca;
-    }
-    ${transitionStyle}
-  `
-  const normalBg = css`
-    &:hover {
-      background-color: #e5e5e5;
-    }
-  `
-  const copiedBg = css`
-    background-color: #d1fae5;
-    &:hover {
-      background-color: #d1fae5;
-    }
-  `
+  const copyBStyle = css({
+    p: '2',
+    pr: '8',
+    w: 'full',
+    textAlign: 'left',
+    whiteSpace: 'pre',
+    textOverflow: 'ellipsis',
+    overflow: 'hidden',
+    cursor: 'copy',
+    rounded: 'lg',
+    transition: 'background',
+  })
+  const deleteBStyle = css({
+    position: 'absolute',
+    right: '1',
+    top: '1',
+    p: '2',
+    rounded: 'sm',
+    bg: 'neutral.50',
+    transition: 'background',
+    _hover: {
+      bg: 'red.200',
+    },
+  })
+  const normalBg = css({
+    _hover: {
+      bg: 'neutral.200',
+    },
+  })
+  const copiedBg = css({
+    bg: 'emerald.100',
+  })
 
   const handleCopy = async (image: string) => {
     await navigator.clipboard.writeText(`/images/${image}`)

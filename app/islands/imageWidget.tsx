@@ -1,6 +1,6 @@
-import { css, cx } from 'hono/css'
 import { useState } from 'hono/jsx'
 import { Upload } from 'lucide'
+import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { convertToWebp } from '../lib/webp.client'
 import { ImageFinder } from './imageFinder'
@@ -9,39 +9,36 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
   const [images, setImages] = useState(initImages)
   const [copied, setCopied] = useState(false)
 
-  const wrapperStyle = css`
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    justify-content: space-between;
-    align-items: start;
-  `
-  const uploadButtonStyle = css`
-    display: inline-block;
-    font-size: 1.25rem;
-    padding: 0.625rem;
-    border-radius: 0.5rem;
-    cursor: pointer;
-    transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  `
-  const normalColor = css`
-    border: 1px solid #e5e5e5;
-    &:hover {
-      border-color: #a3a3a3;
-    }
-  `
-  const copiedColor = css`
-    background-color: #d1fae5;
-    border: 1px solid #6ee7b7;
-    &:hover {
-      border-color: #6ee7b7;
-    }
-  `
-  const h2Style = css`
-    font-size: 1.5rem;
-    font-weight: bold;
-    margin-bottom: 0.5rem;
-  `
+  const wrapperStyle = css({
+    display: 'flex',
+    gap: '3',
+    justifyContent: 'space-between',
+    alignItems: 'start',
+  })
+  const uploadButtonStyle = css({
+    display: 'inline-block',
+    fontSize: 'xl',
+    p: '2.5',
+    rounded: 'lg',
+    borderWidth: '1px',
+    cursor: 'pointer',
+    transition: 'colors',
+  })
+  const normalColor = css({
+    borderColor: 'neutral.200',
+    _hover: {
+      borderColor: 'neutral.400',
+    },
+  })
+  const copiedColor = css({
+    bg: 'emerald.100',
+    borderColor: 'emerald.300',
+  })
+  const h2Style = css({
+    fontSize: '2xl',
+    fontWeight: 'bold',
+    mb: '2',
+  })
 
   const addImage = async (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0]

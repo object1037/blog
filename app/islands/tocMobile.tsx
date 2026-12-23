@@ -1,6 +1,6 @@
-import { css, cx } from 'hono/css'
 import { useEffect, useState } from 'hono/jsx'
 import { Menu, X } from 'lucide'
+import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { getToC, type ToCEl } from '../lib/getToC.client'
 import { ToCSub } from './toc'
@@ -13,47 +13,50 @@ export const ToCMobile = () => {
     setToC(getToC())
   }, [])
 
-  const navStyle = css`
-    position: absolute;
-    bottom: 1.25rem;
-    right: 1.25rem;
-    width: 11rem;
-    max-height: calc(100dvh - 10rem);
-    padding: 1rem 0;
-    border: 1px solid #e5e5e5;
-    border-radius: 0.5rem;
-    background-color: #fafafa;
-    overflow-y: auto;
-    transition: transform 0.1s cubic-bezier(0, 0, 0.2, 1);
-    transform-origin: bottom right;
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    scroll-target-group: auto;
-    @starting-style {
-      transform: scale(0.93);
-    }
-  `
-  const buttonStyle = css`
-    position: relative;
-    background-color: #171717;
-    color: #fafafa;
-    padding: 0.875rem;
-    border-radius: 50%;
-    width: 3.5rem;
-    height: 3.5rem;
-    font-size: 1.75rem;
-    z-index: 50;
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    cursor: pointer;
-  `
-  const iconStyle = css`
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-  `
-  const hideStyle = css`
-    font-size: 0;
-  `
+  const navStyle = css({
+    position: 'absolute',
+    bottom: '5',
+    right: '5',
+    w: '44',
+    maxH: '[calc(100dvh - token(sizes.40))]',
+    py: '4',
+    borderWidth: '1px',
+    borderColor: 'neutral.200',
+    rounded: 'lg',
+    bg: 'neutral.50',
+    overflowY: 'auto',
+    transitionProperty: 'transform',
+    transitionDuration: 'faster',
+    transitionTimingFunction: 'out',
+    transformOrigin: 'bottom right',
+    shadow: 'md',
+    scrollTargetGroup: 'auto',
+    _starting: {
+      transform: 'scale(0.93)',
+    },
+  })
+  const buttonStyle = css({
+    position: 'relative',
+    bg: 'neutral.900',
+    color: 'neutral.50',
+    rounded: 'full',
+    w: '14',
+    h: '14',
+    p: '3.5',
+    fontSize: '[1.75rem]',
+    zIndex: '50',
+    shadow: 'lg',
+    cursor: 'pointer',
+  })
+  const iconStyle = css({
+    position: 'absolute',
+    left: '[50%]',
+    top: '[50%]',
+    transform: 'translate(-50%, -50%)',
+  })
+  const hideStyle = css({
+    fontSize: '[0]',
+  })
 
   return (
     <>

@@ -1,7 +1,7 @@
-import { css, cx } from 'hono/css'
 import { useEffect, useRef, useState } from 'hono/jsx'
 import { Brain, ChevronRight, CloudUpload } from 'lucide'
 import * as v from 'valibot'
+import { css } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { highlight, initHighlighter } from '../lib/highlight.client'
 
@@ -117,82 +117,78 @@ export const Editor = ({
     }
   }
 
-  const container = css`
-    position: relative;
-    width: 100%;
-    height: 48rem;
-    overflow: auto;
-    border: 1px solid #e5e5e5;
-    border-radius: 0.5rem;
-    &:has(textarea:focus-visible) {
-      border-color: #a3a3a3;
-    }
-    transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  `
-  const editorCommonStyle = css`
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 1rem;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  `
-  const preStyle = css`
-    ${editorCommonStyle}
-    pointer-events: none;
-  `
-  const editorStyle = css`
-    ${editorCommonStyle}
-    background: transparent;
-    color: transparent;
-    caret-color: black;
-    resize: none;
-    overflow: hidden;
-    &:focus-visible {
-      outline: none;
-    }
-  `
-  const buttonContainer = css`
-    position: absolute;
-    left: 50%;
-    top: 0.75rem;
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  `
-  const buttonStyle = css`
-    font-size: 1.25rem;
-    padding: 0.625rem;
-    border-radius: 50%;
-    border: 1px solid #a3a3a3;
-    cursor: pointer;
-    background-color: #fafafa;
-    &:hover {
-      background-color: #a3a3a3;
-      color: #fafafa;
-    }
-    transition-property: background-color color border-color;
-    transition-duration: 0.15s;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  `
-  const submitBStyle = css`
-    ${buttonStyle}
-    &:hover {
-      background-color: #171717;
-      border-color: #171717;
-      color: #fafafa;
-    }
-  `
-  const disabledBStyle = css`
-    ${buttonStyle}
-    color: #d4d4d4;
-    border-color: #e5e5e5;
-  `
+  const container = css({
+    position: 'relative',
+    w: 'full',
+    h: '3xl',
+    overflow: 'auto',
+    borderWidth: '1px',
+    borderColor: 'neutral.200',
+    rounded: 'lg',
+    transition: 'colors',
+    '&:has(textarea:focus-visible)': {
+      borderColor: 'neutral.400',
+    },
+  })
+  const editorCommonStyle = css.raw({
+    position: 'absolute',
+    inset: '0',
+    w: 'full',
+    h: 'full',
+    p: '4',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+    rounded: 'lg',
+    fontSize: 'sm',
+    fontFamily: 'mono',
+  })
+  const preStyle = css(editorCommonStyle, {
+    pointerEvents: 'none',
+  })
+  const editorStyle = css(editorCommonStyle, {
+    bg: 'transparent',
+    color: 'transparent',
+    caretColor: 'black',
+    resize: 'none',
+    overflow: 'hidden',
+    _focusVisible: {
+      outline: 'none',
+    },
+  })
+  const buttonContainer = css({
+    position: 'absolute',
+    left: '[50%]',
+    top: '3',
+    transform: 'translateX(-50%)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6',
+  })
+  const buttonBaseStyle = css.raw({
+    fontSize: 'xl',
+    p: '2.5',
+    rounded: 'full',
+    borderWidth: '1px',
+    borderColor: 'neutral.400',
+    cursor: 'pointer',
+    bg: 'neutral.50',
+    transition: 'colors',
+    _hover: {
+      bg: 'neutral.400',
+      color: 'neutral.50',
+    },
+  })
+  const buttonStyle = css(buttonBaseStyle)
+  const submitBStyle = css(buttonBaseStyle, {
+    _hover: {
+      bg: 'neutral.900',
+      borderColor: 'neutral.900',
+    },
+  })
+  const disabledBStyle = css(buttonBaseStyle, {
+    color: 'neutral.300',
+    borderColor: 'neutral.200',
+  })
 
   const submitHandler = (e: SubmitEvent) => {
     const formData = new FormData(e.target as HTMLFormElement, e.submitter)
@@ -242,7 +238,7 @@ export const Editor = ({
         </button>
         <button
           type="button"
-          class={cx(predictionEnabled ? buttonStyle : disabledBStyle)}
+          class={predictionEnabled ? buttonStyle : disabledBStyle}
           onClick={() => setPredictionEnabled(!predictionEnabled)}
         >
           <LucideIcon icon={Brain} title="Toggle AI suggestion" />

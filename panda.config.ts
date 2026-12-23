@@ -38,6 +38,16 @@ export default defineConfig({
     extend: {},
   },
 
+  utilities: {
+    extend: {
+      // Not in Panda's known CSS properties yet
+      scrollTargetGroup: {
+        className: 'scroll-target-group',
+        values: ['auto', 'none'],
+      },
+    },
+  },
+
   patterns: {
     extend: {
       container: {
