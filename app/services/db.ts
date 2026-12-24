@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, lt, type SQL, sql } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, lt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import * as v from 'valibot'
 import { parseYaml } from '../lib/frontmatter'
@@ -139,7 +139,7 @@ export const getAllPosts = async (db_binding: D1Database) => {
 // Private posts have no tags in the database
 const insertTagQueries = (
   db: ReturnType<typeof drizzle>,
-  postId: number | SQL,
+  postId: number,
   post: PostInput,
   tags: string[],
 ) =>
@@ -170,11 +170,12 @@ export const createPost = async (
   }
 
   const db = drizzle(db_binding)
-  // The id is not known until the batch runs
-  const postId = sql`(select ${posts.id} from ${posts} where ${posts.date} = ${post.date})`
+  // SQLite would reuse the id of a deleted post, which may still be open in an
+  // editor that would then overwrite the new one
+  const id = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
   await db.batch([
-    db.insert(posts).values(post),
-    ...insertTagQueries(db, postId, post, tags),
+    db.insert(posts).values({ ...post, id }),
+    ...insertTagQueries(db, id, post, tags),
   ])
 
   return 'saved'

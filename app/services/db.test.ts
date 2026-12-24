@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   createPost,
+  deletePost,
   getAllPosts,
   getPostByDate,
   getPostsWithTag,
@@ -172,6 +173,21 @@ describe('saving posts', () => {
       'not-found',
     )
     expect(await getAllPosts(db)).toEqual([])
+  })
+
+  it('never gives the id of a deleted post to a new one', async () => {
+    await createPost(db, post(20250101, 'a'), [])
+    const staleId = await idOf(20250101)
+    await deletePost(db, staleId)
+    await createPost(db, post(20250101, 'b'), ['x'])
+
+    expect(await updatePost(db, staleId, post(20250101, 'a2'), [])).toBe(
+      'not-found',
+    )
+    expect(await getPostByDate(db, 20250101)).toMatchObject({
+      title: 'b',
+      tags: ['x'],
+    })
   })
 
   it('keeps no tags for private posts', async () => {
