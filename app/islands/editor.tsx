@@ -54,10 +54,10 @@ const highlightPrediction = (
 
 export const Editor = ({
   initialValue = '',
-  id,
+  post,
 }: {
   initialValue?: string
-  id: number | undefined
+  post: { id: number; date: number } | undefined
 }) => {
   const codeBlockRef = useRef<HTMLElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -257,7 +257,7 @@ export const Editor = ({
 
     setIsSaving(true)
     setErrors([])
-    const result = await savePost(content)
+    const result = await savePost(content, post?.id)
     setIsSaving(false)
     if (!result.success) {
       setErrors(result.errors)
@@ -265,9 +265,9 @@ export const Editor = ({
     }
 
     savedContentRef.current = content
-    // The heading and the delete button belong to the post of this page
-    if (result.id !== id) {
-      window.location.replace(`/posts/${result.id}/edit`)
+    // The URL of this page contains the date
+    if (result.date !== post?.date) {
+      window.location.replace(`/posts/${result.date}/edit`)
       return
     }
     setSaved(true)

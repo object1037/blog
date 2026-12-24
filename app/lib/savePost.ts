@@ -1,19 +1,25 @@
 import * as v from 'valibot'
 
 const responseSchema = v.union([
-  v.object({ id: v.number() }),
+  v.object({ date: v.number() }),
   v.object({ errors: v.array(v.string()) }),
 ])
 
 type SaveResult =
-  { success: true; id: number } | { success: false; errors: string[] }
+  { success: true; date: number } | { success: false; errors: string[] }
 
-export const savePost = async (content: string): Promise<SaveResult> => {
+/** Creates a new post when `id` is omitted */
+export const savePost = async (
+  content: string,
+  id?: number,
+): Promise<SaveResult> => {
   const body = new FormData()
   body.append('content', content)
 
   try {
-    const res = await fetch('/new', { method: 'POST', body })
+    const res = await (id === undefined
+      ? fetch('/new', { method: 'POST', body })
+      : fetch(`/api/posts/${id}`, { method: 'PUT', body }))
     // requireAuth redirects to the login page
     if (res.redirected) {
       return {
@@ -22,8 +28,8 @@ export const savePost = async (content: string): Promise<SaveResult> => {
       }
     }
     const result = v.parse(responseSchema, await res.json())
-    return 'id' in result
-      ? { success: true, id: result.id }
+    return 'date' in result
+      ? { success: true, date: result.date }
       : { success: false, errors: result.errors }
   } catch (e) {
     console.error(e)

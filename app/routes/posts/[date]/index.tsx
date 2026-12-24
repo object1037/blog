@@ -15,12 +15,10 @@ import { ToC } from '../../../islands/toc'
 import { ToCMobile } from '../../../islands/tocMobile'
 import { getDatetime } from '../../../lib/getDatetime'
 import { markdownToParts } from '../../../lib/markdown'
-import { requireAuth } from '../../../middlewares/requireAuth'
-import { purgePostCache } from '../../../services/cache'
-import { deletePost, getPostByID } from '../../../services/db'
+import { getPostByDate } from '../../../services/db'
 
 const paramSchema = v.object({
-  id: v.pipe(v.string(), v.transform(Number), v.number()),
+  date: v.pipe(v.string(), v.transform(Number), v.number()),
 })
 
 // Send the article right away, and its link cards as they are fetched
@@ -37,8 +35,8 @@ export default createRoute(
   }),
   streamingRenderer,
   async (c) => {
-    const { id } = c.req.valid('param')
-    const post = await getPostByID(c.env.DB, id)
+    const { date } = c.req.valid('param')
+    const post = await getPostByDate(c.env.DB, date)
     if (!post) {
       return c.notFound()
     }
@@ -69,7 +67,7 @@ export default createRoute(
       fontSize: 'sm',
     })
 
-    const dateTime = getDatetime(post.id)
+    const dateTime = getDatetime(post.date)
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     const diffMs = today.getTime() - new Date(dateTime).getTime()
@@ -108,16 +106,5 @@ export default createRoute(
       </>,
       { heading: post.title },
     )
-  },
-)
-
-export const DELETE = createRoute(
-  requireAuth,
-  vValidator('param', paramSchema),
-  async (c) => {
-    const { id } = c.req.valid('param')
-    await deletePost(c.env.DB, id)
-    await purgePostCache()
-    return
   },
 )

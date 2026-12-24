@@ -1,21 +1,10 @@
 import { relations } from 'drizzle-orm'
-import {
-  customType,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from 'drizzle-orm/sqlite-core'
-
-const primaryKeyRequired = customType<{
-  data: number
-  driverData: number
-  notNull: true
-  default: false // default value is required
-}>({ dataType: () => 'integer PRIMARY KEY NOT NULL' })
+import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 export const posts = sqliteTable('posts', {
-  id: primaryKeyRequired('id'),
+  id: integer('id').primaryKey(),
+  // The URL of the post. SQLite could not add the column without a default.
+  date: integer('date').notNull().default(0).unique(),
   title: text('title').notNull(),
   description: text('description').notNull(),
   public: integer('public', { mode: 'boolean' }).notNull(),

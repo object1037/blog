@@ -4,11 +4,11 @@ import * as v from 'valibot'
 import { EditPage, head } from '../components/editPage'
 import { requireAuth } from '../middlewares/requireAuth'
 import { purgePostCache } from '../services/cache'
-import { addPost } from '../services/db'
+import { createPost } from '../services/db'
 import { parseMarkdown } from '../services/markdown'
 
 const template = `---
-id: 
+date: 
 title: 
 description: 
 tags: []
@@ -21,7 +21,7 @@ export default createRoute(requireAuth, async (c) => {
   const { objects } = await c.env.BUCKET.list()
   return c.render(
     <EditPage
-      id={undefined}
+      post={undefined}
       content={template}
       images={objects.map((obj) => obj.key)}
     />,
@@ -42,14 +42,12 @@ export const POST = createRoute(
 
     const { tags, ...rest } = result.frontmatter
 
-    const post = {
-      ...rest,
-      content,
+    const status = await createPost(c.env.DB, { ...rest, content }, tags)
+    if (status === 'date-taken') {
+      return c.json({ errors: ['Another post already has this date'] }, 409)
     }
-
-    await addPost(c.env.DB, post, tags)
     await purgePostCache()
 
-    return c.json({ id: post.id })
+    return c.json({ date: rest.date })
   },
 )

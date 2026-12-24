@@ -3,19 +3,19 @@ import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { EditPage } from '../../../components/editPage'
 import { requireAuth } from '../../../middlewares/requireAuth'
-import { getPostByID } from '../../../services/db'
+import { getPostByDate } from '../../../services/db'
 
 export default createRoute(
   requireAuth,
   vValidator(
     'param',
     v.object({
-      id: v.pipe(v.string(), v.transform(Number), v.number()),
+      date: v.pipe(v.string(), v.transform(Number), v.number()),
     }),
   ),
   async (c) => {
-    const { id } = c.req.valid('param')
-    const post = await getPostByID(c.env.DB, id, true)
+    const { date } = c.req.valid('param')
+    const post = await getPostByDate(c.env.DB, date, true)
     if (!post) {
       return c.notFound()
     }
@@ -23,7 +23,7 @@ export default createRoute(
 
     return c.render(
       <EditPage
-        id={id}
+        post={{ id: post.id, date: post.date }}
         content={post.content}
         images={objects.map((obj) => obj.key)}
       />,

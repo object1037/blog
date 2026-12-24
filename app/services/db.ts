@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, lt, notInArray } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, lt, type SQL, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import * as v from 'valibot'
 import { parseYaml } from '../lib/frontmatter'
@@ -6,20 +6,21 @@ import * as schema from '../lib/schema'
 
 const { posts, postsToTags } = schema
 
-export type Post = NonNullable<Awaited<ReturnType<typeof getPostByID>>>
+export type Post = NonNullable<Awaited<ReturnType<typeof getPostByDate>>>
 export type Posts = Array<
   Awaited<ReturnType<typeof getPublicPosts>>[number] & {
     public?: boolean
   }
 >
 export type Tags = NonNullable<Awaited<ReturnType<typeof getTags>>>
-export type InsertPost = typeof posts.$inferInsert
-export type InsertPostsToTags = typeof postsToTags.$inferInsert
-export type FrontMatter = Omit<Post, 'content'> & { public: boolean }
+export type FrontMatter = Omit<Post, 'id' | 'content'> & { public: boolean }
+export type PostInput = Omit<FrontMatter, 'tags'> & { content: string }
+
+const DATE_FORMAT_ERROR = 'Must be an 8-digit date like 20250101'
 
 const frontmatterSchema = v.object({
-  id: v.pipe(
-    v.number(),
+  date: v.pipe(
+    v.number(DATE_FORMAT_ERROR),
     v.integer(),
     v.custom((input) => {
       if (typeof input !== 'number') {
@@ -27,7 +28,7 @@ const frontmatterSchema = v.object({
       }
       const str = input.toString()
       return /^\d{8}$/.test(str)
-    }, 'Must be an 8-digit date like 20250101'),
+    }, DATE_FORMAT_ERROR),
     v.custom((input) => {
       if (typeof input !== 'number') {
         return false
@@ -54,25 +55,25 @@ const frontmatterSchema = v.object({
 export const parseFrontmatter = v.pipe(
   v.string(),
   v.transform((input) => parseYaml(input)),
-  v.transform(({ id, public: isPublic, ...rest }) => {
+  v.transform(({ date, public: isPublic, ...rest }) => {
     return {
       ...rest,
-      id: Number(id),
+      date: Number(date),
       public: isPublic ?? false,
     }
   }),
   frontmatterSchema,
 ) satisfies v.GenericSchema<string, FrontMatter>
 
-export const getPostByID = async (
+export const getPostByDate = async (
   db_binding: D1Database,
-  id: number,
+  date: number,
   allowPrivate: boolean = false,
 ) => {
   const db = drizzle(db_binding, { schema })
   const result = await db.query.posts.findFirst({
     where: and(
-      eq(posts.id, id),
+      eq(posts.date, date),
       allowPrivate ? undefined : eq(posts.public, true),
     ),
     columns: {
@@ -106,16 +107,16 @@ export const getPublicPosts = async (
   const db = drizzle(db_binding, { schema })
   const results = await db
     .select({
-      id: posts.id,
+      date: posts.date,
       title: posts.title,
       description: posts.description,
     })
     .from(posts)
     .where(
-      and(eq(posts.public, true), cursor ? lt(posts.id, cursor) : undefined),
+      and(eq(posts.public, true), cursor ? lt(posts.date, cursor) : undefined),
     )
     .limit(pageSize)
-    .orderBy(desc(posts.id))
+    .orderBy(desc(posts.date))
 
   return results
 }
@@ -124,56 +125,87 @@ export const getAllPosts = async (db_binding: D1Database) => {
   const db = drizzle(db_binding, { schema })
   const results = await db
     .select({
-      id: posts.id,
+      date: posts.date,
       title: posts.title,
       description: posts.description,
       public: posts.public,
     })
     .from(posts)
-    .orderBy(desc(posts.id))
+    .orderBy(desc(posts.date))
 
   return results
 }
 
-export const addPost = async (
-  db_binding: D1Database,
-  post: InsertPost,
+// Private posts have no tags in the database
+const insertTagQueries = (
+  db: ReturnType<typeof drizzle>,
+  postId: number | SQL,
+  post: PostInput,
   tags: string[],
-) => {
-  const db = drizzle(db_binding, { schema })
+) =>
+  post.public && tags.length > 0
+    ? [
+        db
+          .insert(postsToTags)
+          .values(tags.map((tagName) => ({ postId, tagName })))
+          .onConflictDoNothing(),
+      ]
+    : []
 
-  const postTagDatas: InsertPostsToTags[] = tags.map((tag) => ({
-    postId: post.id,
-    tagName: tag,
-  }))
+const findIdByDate = async (db_binding: D1Database, date: number) => {
+  const [found] = await drizzle(db_binding)
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.date, date))
+  return found?.id
+}
 
-  const updateTagQueries = [
-    postTagDatas.length > 0
-      ? db.insert(postsToTags).values(postTagDatas).onConflictDoNothing()
-      : undefined,
-    db
-      .delete(postsToTags)
-      .where(
-        and(
-          eq(postsToTags.postId, post.id),
-          notInArray(postsToTags.tagName, tags),
-        ),
-      ),
-  ].filter((query) => query !== undefined)
-  const deletePrivateTagQueries = [
-    db.delete(postsToTags).where(eq(postsToTags.postId, post.id)),
-  ]
-  const tagQueries = post.public ? updateTagQueries : deletePrivateTagQueries
+export const createPost = async (
+  db_binding: D1Database,
+  post: PostInput,
+  tags: string[],
+): Promise<'saved' | 'date-taken'> => {
+  if ((await findIdByDate(db_binding, post.date)) !== undefined) {
+    return 'date-taken'
+  }
 
-  const results = await db.batch([
-    db
-      .insert(posts)
-      .values(post)
-      .onConflictDoUpdate({ target: posts.id, set: post }),
-    ...tagQueries,
+  const db = drizzle(db_binding)
+  // The id is not known until the batch runs
+  const postId = sql`(select ${posts.id} from ${posts} where ${posts.date} = ${post.date})`
+  await db.batch([
+    db.insert(posts).values(post),
+    ...insertTagQueries(db, postId, post, tags),
   ])
 
-  return results
+  return 'saved'
+}
+
+export const updatePost = async (
+  db_binding: D1Database,
+  id: number,
+  post: PostInput,
+  tags: string[],
+): Promise<'saved' | 'date-taken' | 'not-found'> => {
+  const db = drizzle(db_binding)
+  const [current] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.id, id))
+  if (!current) {
+    return 'not-found'
+  }
+  const sameDateId = await findIdByDate(db_binding, post.date)
+  if (sameDateId !== undefined && sameDateId !== id) {
+    return 'date-taken'
+  }
+
+  await db.batch([
+    db.update(posts).set(post).where(eq(posts.id, id)),
+    db.delete(postsToTags).where(eq(postsToTags.postId, id)),
+    ...insertTagQueries(db, id, post, tags),
+  ])
+
+  return 'saved'
 }
 
 export const deletePost = async (db_binding: D1Database, id: number) => {
@@ -215,13 +247,13 @@ export const getPostsWithTag = async (
 
   const results = await db
     .select({
-      id: posts.id,
+      date: posts.date,
       title: posts.title,
       description: posts.description,
     })
     .from(posts)
     .where(and(eq(posts.public, true), inArray(posts.id, postIdQuery)))
-    .orderBy(desc(posts.id))
+    .orderBy(desc(posts.date))
 
   return results
 }

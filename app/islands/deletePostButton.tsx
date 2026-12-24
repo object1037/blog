@@ -6,7 +6,7 @@ import { releaseLeaveGuard } from '../lib/leaveGuard.client'
 export const DeletePostButton = ({ id }: { id: number }) => {
   const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this post?')) {
-      await fetch(`/posts/${id}`, {
+      await fetch(`/api/posts/${id}`, {
         method: 'DELETE',
       })
       // Do not ask about unsaved changes of the deleted post

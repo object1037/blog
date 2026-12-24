@@ -22,13 +22,25 @@ test('detects edits but ignores line ending differences', () => {
   expect(hasUnsavedChanges('a\nc', 'a\r\nb')).toBe(true)
 })
 
-test('posts the content and returns the saved id', async () => {
-  const fetchMock = mockFetch(Response.json({ id: 20250101 }))
-  expect(await savePost('hello')).toEqual({ success: true, id: 20250101 })
+test('creates a post and returns its date', async () => {
+  const fetchMock = mockFetch(Response.json({ date: 20250101 }))
+  expect(await savePost('hello')).toEqual({ success: true, date: 20250101 })
 
   const body = new FormData()
   body.append('content', 'hello')
   expect(fetchMock).toHaveBeenCalledWith('/new', { method: 'POST', body })
+})
+
+test('updates the post with the given id', async () => {
+  const fetchMock = mockFetch(Response.json({ date: 20250202 }))
+  expect(await savePost('hello', 7)).toEqual({ success: true, date: 20250202 })
+
+  const body = new FormData()
+  body.append('content', 'hello')
+  expect(fetchMock).toHaveBeenCalledWith('/api/posts/7', {
+    method: 'PUT',
+    body,
+  })
 })
 
 test('returns the validation errors', async () => {

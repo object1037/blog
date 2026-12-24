@@ -1,4 +1,4 @@
-export const getDatetime = (id: number) => {
-  const idStr = id.toString()
-  return `${idStr.slice(0, 4)}-${idStr.slice(4, 6)}-${idStr.slice(6, 8)}`
+export const getDatetime = (date: number) => {
+  const dateStr = date.toString()
+  return `${dateStr.slice(0, 4)}-${dateStr.slice(4, 6)}-${dateStr.slice(6, 8)}`
 }

@@ -10,11 +10,11 @@ export const head = {
 }
 
 export const EditPage = ({
-  id,
+  post,
   content,
   images,
 }: {
-  id: number | undefined
+  post: { id: number; date: number } | undefined
   content: string
   images: string[]
 }) => {
@@ -28,11 +28,11 @@ export const EditPage = ({
   return (
     <>
       <Meta title="Edit Post" />
-      <Editor initialValue={content} id={id} />
+      <Editor initialValue={content} post={post} />
       <ImageWidget images={images} />
-      {id && (
+      {post && (
         <div class={dangerZoneStyle}>
-          <DeletePostButton id={id} />
+          <DeletePostButton id={post.id} />
         </div>
       )}
     </>
