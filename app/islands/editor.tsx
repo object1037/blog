@@ -258,18 +258,20 @@ export const Editor = ({
     setIsSaving(true)
     setErrors([])
     const result = await savePost(content, post?.id)
-    setIsSaving(false)
     if (!result.success) {
+      setIsSaving(false)
       setErrors(result.errors)
       return
     }
 
     savedContentRef.current = content
-    // The URL of this page contains the date
+    // The URL of this page contains the date. Stay read-only until it changes,
+    // as further edits would be lost
     if (result.date !== post?.date) {
       window.location.replace(`/posts/${result.date}/edit`)
       return
     }
+    setIsSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -321,6 +323,7 @@ export const Editor = ({
             <textarea
               name="content"
               value={content}
+              readOnly={isSaving}
               ref={textareaRef}
               onChange={(e) => {
                 setContent((e.target as HTMLTextAreaElement).value)
