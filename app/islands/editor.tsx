@@ -145,9 +145,7 @@ export const Editor = ({
 
   const toolbarStyle = css({
     display: 'flex',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: '2',
     mb: '3',
     fontSize: 'sm',
