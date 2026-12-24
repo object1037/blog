@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { EditPage } from '../../../components/editPage'
 import { requireAuth } from '../../../middlewares/requireAuth'
 import { getPostByDate } from '../../../services/db'
+import { listPostImages } from '../../../services/ogImage'
 
 export default createRoute(
   requireAuth,
@@ -19,13 +20,13 @@ export default createRoute(
     if (!post) {
       return c.notFound()
     }
-    const { objects } = await c.env.BUCKET.list()
+    const images = await listPostImages(c.env.BUCKET)
 
     return c.render(
       <EditPage
         post={{ id: post.id, date: post.date }}
         content={post.content}
-        images={objects.map((obj) => obj.key)}
+        images={images}
       />,
       {
         heading: `Edit: ${post.title}`,

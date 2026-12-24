@@ -16,6 +16,7 @@ import { getDatetime } from '../../../lib/getDatetime'
 import { markdownToParts } from '../../../lib/markdown'
 import { cacheable } from '../../../middlewares/cache'
 import { getPostByDate } from '../../../services/db'
+import { resolveOgImage } from '../../../services/ogImage'
 
 const paramSchema = v.object({
   date: v.pipe(v.string(), v.transform(Number), v.number()),
@@ -39,6 +40,8 @@ export default createRoute(
     }
 
     const parsed = markdownToParts(post.content)
+    const { origin } = new URL(c.req.url)
+    const image = await resolveOgImage(c.env, post, origin)
 
     const timeStyle = hstack({
       fontSize: 'sm',
@@ -77,6 +80,7 @@ export default createRoute(
           description={post.description}
           url={c.req.url}
           type="article"
+          image={image}
         />
         <div class={timeStyle}>
           <time dateTime={dateTime}>{dateTime}</time>

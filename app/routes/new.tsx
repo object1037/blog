@@ -6,6 +6,7 @@ import { requireAuth } from '../middlewares/requireAuth'
 import { purgeCache } from '../services/cache'
 import { createPost } from '../services/db'
 import { parseMarkdown } from '../services/markdown'
+import { listPostImages } from '../services/ogImage'
 
 const template = `---
 date: 
@@ -19,13 +20,9 @@ public: false
 `
 
 export default createRoute(requireAuth, async (c) => {
-  const { objects } = await c.env.BUCKET.list()
+  const images = await listPostImages(c.env.BUCKET)
   return c.render(
-    <EditPage
-      post={undefined}
-      content={template}
-      images={objects.map((obj) => obj.key)}
-    />,
+    <EditPage post={undefined} content={template} images={images} />,
     head,
   )
 })

@@ -1,10 +1,7 @@
 import { createRoute } from 'honox/factory'
 import { requireAuth } from '../../middlewares/requireAuth'
+import { listPostImages } from '../../services/ogImage'
 
 export default createRoute(requireAuth, async (c) => {
-  const { objects } = await c.env.BUCKET.list()
-
-  return c.json({
-    images: objects.map((obj) => obj.key),
-  })
+  return c.json({ images: await listPostImages(c.env.BUCKET) })
 })
