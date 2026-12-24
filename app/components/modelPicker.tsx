@@ -83,16 +83,8 @@ export const ModelPicker = ({
     }
   }
 
-  const wrapperStyle = css({
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '2',
-    mb: '3',
-    fontSize: 'sm',
-  })
   const selectStyle = css({
+    alignSelf: 'stretch',
     maxW: 'full',
     p: '2',
     rounded: 'lg',
@@ -105,7 +97,8 @@ export const ModelPicker = ({
       borderColor: 'neutral.400',
     },
   })
-  const noticeStyle = css({ color: 'red.700' })
+  // Come after the buttons that sit next to the picker
+  const noticeStyle = css({ order: '1', color: 'red.700' })
 
   const isListed = models.some((model) => model.name === selected)
   const notice =
@@ -114,7 +107,7 @@ export const ModelPicker = ({
       `${shortName(unavailableModel)} is unavailable. Using the default model`)
 
   return (
-    <div class={wrapperStyle}>
+    <>
       <label for="aiModel">AI model</label>
       <select
         id="aiModel"
@@ -142,6 +135,6 @@ export const ModelPicker = ({
           {notice}
         </span>
       )}
-    </div>
+    </>
   )
 }

@@ -143,8 +143,16 @@ export const Editor = ({
     }
   }
 
+  const toolbarStyle = css({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '2',
+    mb: '3',
+    fontSize: 'sm',
+  })
   const layoutStyle = grid({
-    position: 'relative',
     columns: 2,
     mb: '6',
   })
@@ -186,39 +194,28 @@ export const Editor = ({
       outline: 'none',
     },
   })
-  const buttonContainer = css({
-    position: 'absolute',
-    left: '[50%]',
-    top: '3',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6',
-  })
   const buttonBaseStyle = css.raw({
     fontSize: 'xl',
     p: '2.5',
-    rounded: 'full',
+    rounded: 'lg',
     borderWidth: '1px',
-    borderColor: 'neutral.400',
+    borderColor: 'neutral.200',
     cursor: 'pointer',
-    bg: 'neutral.50',
     transition: 'colors',
     _hover: {
-      bg: 'neutral.400',
-      color: 'neutral.50',
+      borderColor: 'neutral.400',
     },
   })
   const buttonStyle = css(buttonBaseStyle)
   const submitBStyle = css(buttonBaseStyle, {
     _hover: {
+      color: 'neutral.50',
       bg: 'neutral.900',
       borderColor: 'neutral.900',
     },
   })
   const disabledBStyle = css(buttonBaseStyle, {
     color: 'neutral.300',
-    borderColor: 'neutral.200',
   })
 
   const submitHandler = (e: SubmitEvent) => {
@@ -229,12 +226,26 @@ export const Editor = ({
 
   return (
     <>
-      <ModelPicker
-        unavailableModel={unavailableModel}
-        onChange={() => setUnavailableModel(null)}
-      />
+      <div class={toolbarStyle}>
+        <ModelPicker
+          unavailableModel={unavailableModel}
+          onChange={() => setUnavailableModel(null)}
+        />
+        <button
+          type="button"
+          aria-pressed={predictionEnabled ? 'true' : 'false'}
+          class={predictionEnabled ? buttonStyle : disabledBStyle}
+          onClick={() => setPredictionEnabled(!predictionEnabled)}
+        >
+          <LucideIcon icon={Brain} title="Toggle AI suggestion" />
+        </button>
+        <button type="submit" form="editorForm" class={submitBStyle}>
+          <LucideIcon icon={CloudUpload} title="Submit" />
+        </button>
+      </div>
       <div class={layoutStyle}>
         <form
+          id="editorForm"
           method="post"
           action="/new"
           onSubmit={(e) => submitHandler(e as SubmitEvent)}
@@ -260,18 +271,6 @@ export const Editor = ({
               onSelectionChange={() => setPrediction('')}
               class={editorStyle}
             />
-          </div>
-          <div class={buttonContainer}>
-            <button type="submit" class={submitBStyle}>
-              <LucideIcon icon={CloudUpload} title="Submit" />
-            </button>
-            <button
-              type="button"
-              class={predictionEnabled ? buttonStyle : disabledBStyle}
-              onClick={() => setPredictionEnabled(!predictionEnabled)}
-            >
-              <LucideIcon icon={Brain} title="Toggle AI suggestion" />
-            </button>
           </div>
           <input type="hidden" name="id" value={id} />
         </form>
