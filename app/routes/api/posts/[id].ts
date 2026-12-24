@@ -22,7 +22,8 @@ export const PUT = createRoute(
       return c.json({ errors: result.errors }, 400)
     }
 
-    const { tags, ...rest } = result.frontmatter
+    // The image is not in the database, but read from the content
+    const { tags, image: _image, ...rest } = result.frontmatter
     const status = await updatePost(c.env.DB, id, { ...rest, content }, tags)
     if (status === 'not-found') {
       // HonoX replaces the body of 404 responses with the 404 page

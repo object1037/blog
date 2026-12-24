@@ -11,6 +11,7 @@ const template = `---
 date: 
 title: 
 description: 
+image: 
 tags: []
 public: false
 ---
@@ -40,7 +41,8 @@ export const POST = createRoute(
       return c.json({ errors: result.errors }, 400)
     }
 
-    const { tags, ...rest } = result.frontmatter
+    // The image is not in the database, but read from the content
+    const { tags, image: _image, ...rest } = result.frontmatter
 
     const status = await createPost(c.env.DB, { ...rest, content }, tags)
     if (status === 'date-taken') {

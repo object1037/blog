@@ -40,3 +40,26 @@ test('rejects dates that do not exist', () => {
     errors: ['Invalid date'],
   })
 })
+
+test('accepts an image, and a post without one', () => {
+  const parse = (line: string) =>
+    parseMarkdown(markdown(`date: 20250101\n${line}`))
+  expect(parse('image: https://example.com/a.png')).toMatchObject({
+    success: true,
+    frontmatter: { image: 'https://example.com/a.png' },
+  })
+  expect(parse('image:')).toMatchObject({ success: true })
+})
+
+test.each([
+  'http://example.com/a.png',
+  '/images/a.png',
+  'a.webp',
+  'javascript:alert(1)',
+  '/images/%-hash-1:2.webp',
+])('rejects the image "%s"', (image) => {
+  expect(parseMarkdown(markdown(`date: 20250101\nimage: ${image}`))).toEqual({
+    success: false,
+    errors: ['image must be an uploaded image or an https:// URL'],
+  })
+})

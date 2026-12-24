@@ -2,7 +2,8 @@ import { serializeSigned } from 'hono/utils/cookie'
 import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('hono/dev', () => ({ showRoutes: () => {} }))
-vi.mock('./services/db', () => {
+const save = vi.hoisted(() => vi.fn())
+vi.mock('./services/db', async (importOriginal) => {
   const post = {
     id: 1,
     date: 20250101,
@@ -13,6 +14,15 @@ vi.mock('./services/db', () => {
     tags: ['tag'],
   }
   return {
+    ...(await importOriginal<typeof import('./services/db')>()),
+    createPost: async (_db: unknown, saved: unknown) => {
+      save(saved)
+      return 'saved'
+    },
+    updatePost: async (_db: unknown, _id: number, saved: unknown) => {
+      save(saved)
+      return 'saved'
+    },
     getPublicPosts: async () => [post],
     getPostsWithTag: async () => [post],
     getTags: async () => [{ name: 'tag', count: 1 }],
@@ -41,6 +51,10 @@ const request = async (path: string, init: RequestInit = {}) => {
     cache: { purge },
   } as unknown as ExecutionContext)
 }
+
+const login = async () => ({
+  Cookie: await serializeSigned('sessionId', 'id', 's'),
+})
 
 test.each([
   ['/login', 200],
@@ -94,11 +108,28 @@ describe('images', () => {
     body.append('file', new File(['x'], 'a.webp', { type: 'image/webp' }))
     const res = await request(url, {
       method,
-      headers: { Cookie: await serializeSigned('sessionId', 'id', 's') },
+      headers: await login(),
       ...(method === 'PUT' && { body }),
     })
     expect(res.status).toBe(200)
     const tag = tagOf(await request(url))
     expect(purge).toHaveBeenCalledExactlyOnceWith({ tags: [tag] })
   })
+})
+
+test.each([
+  ['POST', '/new'],
+  ['PUT', '/api/posts/1'],
+])('%s %s keeps the image out of the database', async (method, path) => {
+  save.mockClear()
+  const body = new FormData()
+  body.append(
+    'content',
+    '---\ndate: 20250101\ntitle: t\ndescription: d\ntags: []\npublic: true\nimage: https://example.com/a.png\n---\n',
+  )
+  const res = await request(path, { method, headers: await login(), body })
+  expect(res.status).toBe(200)
+  expect(save).toHaveBeenCalledOnce()
+  // There is no such column. The image is read from the content
+  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('image')
 })
