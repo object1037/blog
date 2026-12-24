@@ -38,3 +38,6 @@ pnpm-workspace.yaml
 ## Panda
 styled-system
 styled-system-studio
+
+# docs (local only)
+/docs/
