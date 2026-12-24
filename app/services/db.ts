@@ -2,7 +2,8 @@ import { and, count, desc, eq, inArray, lt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import * as v from 'valibot'
 import { parseYaml } from '../lib/frontmatter'
-import { postImageSchema } from '../lib/postImage'
+import type { OgPost } from '../lib/ogImage'
+import { getPostImage, postImageSchema } from '../lib/postImage'
 import * as schema from '../lib/schema'
 
 const { posts, postsToTags } = schema
@@ -141,6 +142,19 @@ export const getAllPosts = async (db_binding: D1Database) => {
     .orderBy(desc(posts.date))
 
   return results
+}
+
+/** The public posts that do not bring their own image */
+export const getOgPosts = async (db_binding: D1Database): Promise<OgPost[]> => {
+  const results = await drizzle(db_binding)
+    .select({ title: posts.title, date: posts.date, content: posts.content })
+    .from(posts)
+    .where(eq(posts.public, true))
+    .orderBy(desc(posts.date))
+
+  return results
+    .filter(({ content }) => !getPostImage(content))
+    .map(({ title, date }) => ({ title, date }))
 }
 
 // Private posts have no tags in the database

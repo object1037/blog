@@ -5,6 +5,7 @@ import {
   createPost,
   deletePost,
   getAllPosts,
+  getOgPosts,
   getPostByDate,
   getPostsWithTag,
   getPublicPosts,
@@ -188,6 +189,19 @@ describe('saving posts', () => {
       title: 'b',
       tags: ['x'],
     })
+  })
+
+  it('lists the public posts that need a generated image', async () => {
+    const withImage = '---\nimage: https://example.com/a.png\n---\n'
+    await createPost(db, post(20250101, 'a'), [])
+    await createPost(db, post(20250102, 'private', false), [])
+    await createPost(db, { ...post(20250103, 'own'), content: withImage }, [])
+    await createPost(db, post(20250104, 'b'), [])
+
+    expect(await getOgPosts(db)).toEqual([
+      { title: 'b', date: 20250104 },
+      { title: 'a', date: 20250101 },
+    ])
   })
 
   it('keeps no tags for private posts', async () => {
