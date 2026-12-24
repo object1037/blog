@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PURGE_FAILED } from '../lib/purgeWarning'
 import { purgeCache } from './cache'
 
 const purgeWith = async (executionCtx: object) => {
@@ -14,7 +15,7 @@ const purgeWith = async (executionCtx: object) => {
     {},
     executionCtx as ExecutionContext,
   )
-  return res.text()
+  return { text: await res.text(), failed: res.headers.has(PURGE_FAILED) }
 }
 
 afterEach(() => {
@@ -24,7 +25,10 @@ afterEach(() => {
 describe('purgeCache', () => {
   it('purges everything with the tag', async () => {
     const purge = vi.fn(async () => ({ success: true, errors: [] }))
-    expect(await purgeWith({ cache: { purge } })).toBe('saved')
+    expect(await purgeWith({ cache: { purge } })).toEqual({
+      text: 'saved',
+      failed: false,
+    })
     expect(purge).toHaveBeenCalledExactlyOnceWith({ tags: ['posts'] })
   })
 
@@ -47,12 +51,15 @@ describe('purgeCache', () => {
     'reports a purge that %s without failing the request',
     async (_, purge) => {
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-      expect(await purgeWith({ cache: { purge } })).toBe('saved')
+      expect(await purgeWith({ cache: { purge } })).toEqual({
+        text: 'saved',
+        failed: true,
+      })
       expect(log).toHaveBeenCalledOnce()
     },
   )
 
   it('does nothing where the cache is not available', async () => {
-    expect(await purgeWith({})).toBe('saved')
+    expect(await purgeWith({})).toEqual({ text: 'saved', failed: false })
   })
 })

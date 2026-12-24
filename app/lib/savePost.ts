@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { warnIfNotPurged } from './purgeWarning'
 
 const responseSchema = v.union([
   v.object({ date: v.number() }),
@@ -27,6 +28,7 @@ export const savePost = async (
         errors: ['Session expired. Log in from another tab and submit again'],
       }
     }
+    warnIfNotPurged(res)
     const result = v.parse(responseSchema, await res.json())
     return 'date' in result
       ? { success: true, date: result.date }

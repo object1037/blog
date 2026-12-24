@@ -2,13 +2,15 @@ import { Trash } from 'lucide'
 import { css } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { releaseLeaveGuard } from '../lib/leaveGuard.client'
+import { warnIfNotPurged } from '../lib/purgeWarning'
 
 export const DeletePostButton = ({ id }: { id: number }) => {
   const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this post?')) {
-      await fetch(`/api/posts/${id}`, {
+      const res = await fetch(`/api/posts/${id}`, {
         method: 'DELETE',
       })
+      warnIfNotPurged(res)
       // Do not ask about unsaved changes of the deleted post
       releaseLeaveGuard()
       window.location.replace('/dashboard')

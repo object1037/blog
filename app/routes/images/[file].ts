@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { imageFileNameSchema } from '../../lib/imageFile'
 import { cacheable } from '../../middlewares/cache'
 import { requireAuth } from '../../middlewares/requireAuth'
-import { purgeCache } from '../../services/cache'
+import { imageTag, purgeCache } from '../../services/cache'
 
 const imageFileSchema = v.pipe(
   v.file(),
@@ -37,7 +37,7 @@ export const PUT = createRoute(
         contentType: 'image/webp',
       },
     })
-    await purgeCache(c, 'images')
+    await purgeCache(c, imageTag(fileName))
 
     return c.json(result)
   },
@@ -59,7 +59,7 @@ export const DELETE = createRoute(
     } catch {
       throw new HTTPException(500, { message: 'Failed to delete image' })
     }
-    await purgeCache(c, 'images')
+    await purgeCache(c, imageTag(file))
     return c.json({ success: true })
   },
 )
@@ -71,8 +71,11 @@ export default createRoute(
       file: imageFileNameSchema,
     }),
   ),
+  cacheable({
+    tag: (c) => imageTag(c.req.param('file') ?? ''),
+    browser: 'public, max-age=14400',
+  }),
   etag(),
-  cacheable({ tag: 'images', browser: 'public, max-age=14400' }),
   async (c) => {
     const { file } = c.req.valid('param')
 

@@ -3,6 +3,7 @@ import { Trash } from 'lucide'
 import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { imageMarkdown, imageUrl } from '../lib/imageFile'
+import { warnIfNotPurged } from '../lib/purgeWarning'
 
 export const ImageItem = ({
   image,
@@ -76,6 +77,7 @@ export const ImageItem = ({
       console.error('Failed to delete image')
       return
     }
+    warnIfNotPurged(res)
     onDelete()
   }
 

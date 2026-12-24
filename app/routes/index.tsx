@@ -3,9 +3,11 @@ import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { Meta } from '../components/meta'
 import { PostList } from '../components/postList'
+import { cacheable } from '../middlewares/cache'
 import { getPublicPosts } from '../services/db'
 
 export default createRoute(
+  cacheable({ tag: 'posts', browser: 'no-cache' }),
   vValidator(
     'query',
     v.object({

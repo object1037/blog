@@ -16,8 +16,8 @@ app.get('/error', () => {
 app.onError((_, c) => c.text('error', 500))
 app.get(
   '/cached/:status',
-  etag(),
   cacheable({ tag: 'posts', browser: 'public, max-age=60' }),
+  etag(),
   (c) => c.text('ok', c.req.param('status') === '404' ? 404 : 200),
 )
 
@@ -56,11 +56,14 @@ describe('cacheable', () => {
     expect(headers.get(EDGE)).toBeNull()
   })
 
-  it('lets browsers keep what they revalidated', async () => {
+  // Workers Cache replaces the stored headers with those of the 304
+  it('sets the same headers when nothing has changed', async () => {
     const url = 'https://blog.example.com/cached/200'
     const tag = (await get(url)).headers.get('ETag') ?? ''
     const res = await get(url, { 'If-None-Match': tag })
     expect(res.status).toBe(304)
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=60')
+    expect(res.headers.get(EDGE)).toBe('public, max-age=86400')
+    expect(res.headers.get('Cache-Tag')).toBe('posts')
   })
 })

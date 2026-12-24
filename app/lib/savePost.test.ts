@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { PURGE_FAILED } from './purgeWarning'
 import { hasUnsavedChanges, savePost } from './savePost'
 
 const mockFetch = (res: Response | Error, redirected = false) => {
@@ -69,4 +70,14 @@ test('reports server and network failures', async () => {
 
   mockFetch(new TypeError('Failed to fetch'))
   expect(await savePost('')).toEqual(failure)
+})
+
+test('warns when the post was saved but the cache was not purged', async () => {
+  const alert = vi.fn()
+  vi.stubGlobal('alert', alert)
+  mockFetch(
+    Response.json({ date: 20250101 }, { headers: { [PURGE_FAILED]: '1' } }),
+  )
+  expect(await savePost('hello')).toEqual({ success: true, date: 20250101 })
+  expect(alert).toHaveBeenCalledOnce()
 })

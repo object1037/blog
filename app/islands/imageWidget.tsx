@@ -3,6 +3,7 @@ import { Trash, Upload } from 'lucide'
 import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { imageMarkdown, imageUrl } from '../lib/imageFile'
+import { warnIfNotPurged } from '../lib/purgeWarning'
 import { convertToWebp } from '../lib/webp.client'
 import { ImageItem } from './imageItem'
 
@@ -93,6 +94,7 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
       if (!res.ok) {
         throw new Error('Failed to upload image')
       }
+      warnIfNotPurged(res)
     } catch (e) {
       console.error(e)
       return
