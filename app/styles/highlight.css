@@ -1,37 +1,37 @@
 .markdown_wrapper {
   pre {
-    color: #171717;
-    border: 1px solid #e5e5e5;
+    color: light-dark(#171717, #fafafa);
+    border: 1px solid light-dark(#e5e5e5, #404040);
   }
 }
 
 ::highlight(parameter) {
-  color: #a35200;
+  color: light-dark(#a35200, #ffab70);
 }
 
 ::highlight(comment),
 ::highlight(prolog),
 ::highlight(doctype),
 ::highlight(cdata) {
-  color: #6a737d;
+  color: light-dark(#6a737d, #959da5);
 }
 
 ::highlight(string),
 ::highlight(char),
 ::highlight(attr-value),
 ::highlight(url) {
-  color: #032f62;
+  color: light-dark(#032f62, #9ecbff);
 }
 
 ::highlight(constant),
 ::highlight(builtin),
 ::highlight(number),
 ::highlight(class-name) {
-  color: #005cc5;
+  color: light-dark(#005cc5, #79b8ff);
 }
 
 ::highlight(punctuation) {
-  color: #24292e;
+  color: light-dark(#24292e, #e1e4e8);
 }
 
 ::highlight(symbol),
@@ -40,24 +40,24 @@
 ::highlight(property),
 ::highlight(inserted),
 ::highlight(important) {
-  color: #e36209;
+  color: light-dark(#e36209, #ffab70);
 }
 
 ::highlight(atrule),
 ::highlight(attr-name),
 ::highlight(keyword),
 ::highlight(operator) {
-  color: #d73a49;
+  color: light-dark(#d73a49, #f97583);
 }
 
 ::highlight(entity),
 ::highlight(function) {
-  color: #6f42c1;
+  color: light-dark(#6f42c1, #b392f0);
 }
 
 ::highlight(selector),
 ::highlight(tag) {
-  color: #22863a;
+  color: light-dark(#22863a, #85e89d);
 }
 
 ::highlight(important),
@@ -67,5 +67,5 @@
 }
 
 ::highlight(prediction) {
-  color: #a3a3a3;
+  color: light-dark(#a3a3a3, #737373);
 }

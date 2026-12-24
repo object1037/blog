@@ -179,7 +179,7 @@ export const Editor = ({
   const editorStyle = css(editorCommonStyle, {
     bg: 'transparent',
     color: 'transparent',
-    caretColor: 'black',
+    caretColor: { base: 'black', _osDark: 'white' },
     resize: 'none',
     overflow: 'hidden',
     _focusVisible: {
