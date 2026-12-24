@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'hono/jsx'
+import { ChevronDown } from 'lucide'
 import * as v from 'valibot'
-import { css } from '../../styled-system/css'
+import { css, cx } from '../../styled-system/css'
 import type { SelectableModel } from '../lib/aiModels'
+import { LucideIcon } from './lucideIcon'
 
 const modelListSchema = v.object({
   models: v.array(
@@ -61,10 +63,11 @@ export const ModelPicker = ({
     load()
   }, [])
 
-  const select = async (target: HTMLSelectElement) => {
-    const name = target.value
+  const select = async (name: string) => {
     setIsSaving(true)
     setError('')
+    setSelected(name)
+    onChange()
     try {
       const res = await fetch('/api/ai-models', {
         method: 'PUT',
@@ -72,11 +75,9 @@ export const ModelPicker = ({
         body: JSON.stringify({ name }),
       })
       if (!res.ok) throw new Error(`Failed to save AI model: ${res.status}`)
-      setSelected(name)
-      onChange()
     } catch (e) {
       console.error(e)
-      target.value = selected
+      setSelected(selected)
       setError('Failed to save AI model')
     } finally {
       setIsSaving(false)
@@ -84,17 +85,19 @@ export const ModelPicker = ({
   }
 
   const wrapperStyle = css({
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '2',
-    mb: '3',
-    fontSize: 'sm',
+    position: 'relative',
+    alignSelf: 'stretch',
+    flexGrow: '1',
+    minW: '0',
   })
+  // The native arrow ignores the padding, so draw our own
   const selectStyle = css({
-    maxW: 'full',
+    appearance: 'none',
+    w: 'full',
+    h: 'full',
     p: '2',
+    pr: '9',
+    textOverflow: 'ellipsis',
     rounded: 'lg',
     borderWidth: '1px',
     borderColor: 'neutral.200',
@@ -105,6 +108,13 @@ export const ModelPicker = ({
       borderColor: 'neutral.400',
     },
   })
+  const arrowStyle = css({
+    position: 'absolute',
+    right: '3',
+    top: '[50%]',
+    transform: 'translateY(-50%)',
+    pointerEvents: 'none',
+  })
   const noticeStyle = css({ color: 'red.700' })
 
   const isListed = models.some((model) => model.name === selected)
@@ -112,36 +122,39 @@ export const ModelPicker = ({
     error ||
     (unavailableModel &&
       `${shortName(unavailableModel)} is unavailable. Using the default model`)
+  // Shown in the closed picker instead of a model, but not offered as a choice
+  const placeholder =
+    notice || (!isListed && (selected ? shortName(selected) : 'Loading'))
 
   return (
-    <div class={wrapperStyle}>
-      <label for="aiModel">AI model</label>
-      <select
-        id="aiModel"
-        class={selectStyle}
-        disabled={isSaving || models.length === 0}
-        onChange={(e) => select(e.target as HTMLSelectElement)}
-      >
-        {!isListed && (
-          <option value={selected} selected>
-            {selected ? shortName(selected) : 'Loading'}
-          </option>
-        )}
-        {models.map((model) => (
-          <option
-            key={model.name}
-            value={model.name}
-            selected={model.name === selected}
-          >
-            {optionLabel(model)}
-          </option>
-        ))}
-      </select>
-      {notice && (
-        <span role="status" class={noticeStyle}>
-          {notice}
-        </span>
-      )}
-    </div>
+    <>
+      <label for="aiModel">Model</label>
+      <div class={wrapperStyle}>
+        <select
+          id="aiModel"
+          class={cx(selectStyle, notice && noticeStyle)}
+          value={placeholder ? '' : selected}
+          disabled={isSaving || models.length === 0}
+          onChange={(e) => select((e.target as HTMLSelectElement).value)}
+        >
+          {placeholder && (
+            <option value="" disabled hidden>
+              {placeholder}
+            </option>
+          )}
+          {models.map((model) => (
+            <option key={model.name} value={model.name}>
+              {optionLabel(model)}
+            </option>
+          ))}
+        </select>
+        <LucideIcon
+          icon={ChevronDown}
+          title=""
+          aria-hidden="true"
+          class={arrowStyle}
+        />
+      </div>
+    </>
   )
 }

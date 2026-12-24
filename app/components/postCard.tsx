@@ -28,7 +28,7 @@ export const PostCard = ({
     fontSize: 'xl',
     mb: '4',
   })
-  const idStyle = css({
+  const dateStyle = css({
     fontFamily: 'mono',
     fontSize: 'sm',
     color: 'neutral.700',
@@ -66,7 +66,7 @@ export const PostCard = ({
     },
   })
 
-  const dateTime = getDatetime(post.id)
+  const dateTime = getDatetime(post.date)
 
   return (
     <div
@@ -76,17 +76,17 @@ export const PostCard = ({
         post.public === false && css({ borderColor: 'orange.300' }),
       )}
     >
-      <a href={`/posts/${post.id}`} class={linkStyle}>
+      <a href={`/posts/${post.date}`} class={linkStyle}>
         <div>
           <h2 class={titleStyle}>{post.title}</h2>
           <p>{post.description}</p>
         </div>
-        <time class={idStyle} datetime={dateTime}>
-          {post.id}
+        <time class={dateStyle} datetime={dateTime}>
+          {post.date}
         </time>
       </a>
       {dash && (
-        <a href={`/posts/${post.id}/edit`} class={editButtonStyle}>
+        <a href={`/posts/${post.date}/edit`} class={editButtonStyle}>
           EDIT
         </a>
       )}

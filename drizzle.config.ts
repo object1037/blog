@@ -16,8 +16,8 @@ export default process.env.LOCAL_DB_PATH
       schema: './app/lib/schema.ts',
       driver: 'd1-http',
       dbCredentials: {
-        accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+        accountId: process.env.CLOUDFLARE_ACCOUNT_ID || '',
         databaseId: process.env.DB_ID || '',
-        token: process.env.CLOUDFLARE_API_TOKEN,
+        token: process.env.CLOUDFLARE_API_TOKEN || '',
       },
     })

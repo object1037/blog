@@ -1,0 +1,49 @@
+import { vValidator } from '@hono/valibot-validator'
+import { createRoute } from 'honox/factory'
+import * as v from 'valibot'
+import { requireAuth } from '../../../middlewares/requireAuth'
+import { purgePostCache } from '../../../services/cache'
+import { deletePost, updatePost } from '../../../services/db'
+import { parseMarkdown } from '../../../services/markdown'
+
+const paramSchema = v.object({
+  id: v.pipe(v.string(), v.transform(Number), v.number()),
+})
+
+export const PUT = createRoute(
+  requireAuth,
+  vValidator('param', paramSchema),
+  vValidator('form', v.object({ content: v.string() })),
+  async (c) => {
+    const { id } = c.req.valid('param')
+    const { content } = c.req.valid('form')
+    const result = parseMarkdown(content)
+    if (!result.success) {
+      return c.json({ errors: result.errors }, 400)
+    }
+
+    const { tags, ...rest } = result.frontmatter
+    const status = await updatePost(c.env.DB, id, { ...rest, content }, tags)
+    if (status === 'not-found') {
+      // HonoX replaces the body of 404 responses with the 404 page
+      return c.json({ errors: ['This post has been deleted'] }, 410)
+    }
+    if (status === 'date-taken') {
+      return c.json({ errors: ['Another post already has this date'] }, 409)
+    }
+    await purgePostCache()
+
+    return c.json({ date: rest.date })
+  },
+)
+
+export const DELETE = createRoute(
+  requireAuth,
+  vValidator('param', paramSchema),
+  async (c) => {
+    const { id } = c.req.valid('param')
+    await deletePost(c.env.DB, id)
+    await purgePostCache()
+    return c.body(null, 204)
+  },
+)

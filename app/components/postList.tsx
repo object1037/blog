@@ -16,7 +16,7 @@ export const PostList = ({
   isTop?: boolean
   dash?: boolean
 }) => {
-  const lastId = posts[posts.length - 1]?.id
+  const lastDate = posts[posts.length - 1]?.date
 
   const buttonStyle = css({
     rounded: 'full',
@@ -34,7 +34,7 @@ export const PostList = ({
     <>
       <div class={vstack({ gap: '6', mb: '8' })}>
         {posts.map((post) => (
-          <article key={post.id} class={css({ w: 'full' })}>
+          <article key={post.date} class={css({ w: 'full' })}>
             <PostCard post={post} dash={dash} />
           </article>
         ))}
@@ -42,7 +42,10 @@ export const PostList = ({
       {showButton && (
         <div class={hstack({ justify: 'space-around' })}>
           {hasMore ? (
-            <a href={lastId ? `/?cursor=${lastId}` : '/'} class={buttonStyle}>
+            <a
+              href={lastDate ? `/?cursor=${lastDate}` : '/'}
+              class={buttonStyle}
+            >
               <LucideIcon icon={ChevronRight} title="Next" />
             </a>
           ) : (

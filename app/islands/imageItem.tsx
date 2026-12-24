@@ -38,12 +38,14 @@ export const ImageItem = ({
     p: '2',
     rounded: 'sm',
     borderWidth: '1px',
-    borderColor: 'neutral.200',
+    borderColor: 'red.500',
+    color: 'red.500',
     bg: 'neutral.50',
     cursor: 'pointer',
-    transition: 'background',
+    transition: 'colors',
     _hover: {
-      bg: 'red.200',
+      color: 'neutral.50',
+      bg: 'red.500',
     },
   })
   const normalColor = css({

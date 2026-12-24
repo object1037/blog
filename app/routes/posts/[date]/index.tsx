@@ -1,10 +1,12 @@
 import { vValidator } from '@hono/valibot-validator'
 import { cache } from 'hono/cache'
-import { html, raw } from 'hono/html'
+import { raw } from 'hono/html'
+import { jsxRenderer } from 'hono/jsx-renderer'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { css } from '../../../../styled-system/css'
 import { hstack } from '../../../../styled-system/patterns'
+import { LinkCard } from '../../../components/linkCard'
 import { Meta } from '../../../components/meta'
 import { TagList } from '../../../components/tagList'
 import { Highlight } from '../../../islands/highlight'
@@ -12,14 +14,18 @@ import { Share } from '../../../islands/share'
 import { ToC } from '../../../islands/toc'
 import { ToCMobile } from '../../../islands/tocMobile'
 import { getDatetime } from '../../../lib/getDatetime'
-import { markdownToHtml } from '../../../lib/markdown'
-import { requireAuth } from '../../../middlewares/requireAuth'
-import { purgePostCache } from '../../../services/cache'
-import { deletePost, getPostByID } from '../../../services/db'
+import { markdownToParts } from '../../../lib/markdown'
+import { getPostByDate } from '../../../services/db'
 
 const paramSchema = v.object({
-  id: v.pipe(v.string(), v.transform(Number), v.number()),
+  date: v.pipe(v.string(), v.transform(Number), v.number()),
 })
+
+// Send the article right away, and its link cards as they are fetched
+const streamingRenderer = jsxRenderer(
+  ({ children, Layout, ...props }) => <Layout {...props}>{children}</Layout>,
+  { stream: { 'Content-Type': 'text/html; charset=UTF-8' } },
+)
 
 export default createRoute(
   vValidator('param', paramSchema),
@@ -27,14 +33,15 @@ export default createRoute(
     cacheName: 'post-cache',
     cacheControl: 'public, max-age=600, s-max-age=86400',
   }),
+  streamingRenderer,
   async (c) => {
-    const { id } = c.req.valid('param')
-    const post = await getPostByID(c.env.DB, id)
+    const { date } = c.req.valid('param')
+    const post = await getPostByDate(c.env.DB, date)
     if (!post) {
       return c.notFound()
     }
 
-    const parsed = markdownToHtml(post.content)
+    const parsed = markdownToParts(post.content)
 
     const timeStyle = hstack({
       fontSize: 'sm',
@@ -60,7 +67,7 @@ export default createRoute(
       fontSize: 'sm',
     })
 
-    const dateTime = getDatetime(post.id)
+    const dateTime = getDatetime(post.date)
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     const diffMs = today.getTime() - new Date(dateTime).getTime()
@@ -83,7 +90,11 @@ export default createRoute(
           )}
         </div>
         <TagList tags={post.tags.map((tag) => ({ name: tag, count: 0 }))} />
-        <div class="markdown_wrapper">{html`${raw(parsed.html)}`}</div>
+        <div class="markdown_wrapper">
+          {parsed.parts.map(({ html, link }) =>
+            link ? <LinkCard link={link} skeleton={html} /> : raw(html),
+          )}
+        </div>
         <Share title={post.title} url={c.req.url} />
         <aside class={tocStyle}>
           <ToC />
@@ -95,16 +106,5 @@ export default createRoute(
       </>,
       { heading: post.title },
     )
-  },
-)
-
-export const DELETE = createRoute(
-  requireAuth,
-  vValidator('param', paramSchema),
-  async (c) => {
-    const { id } = c.req.valid('param')
-    await deletePost(c.env.DB, id)
-    await purgePostCache()
-    return
   },
 )

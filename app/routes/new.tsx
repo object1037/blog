@@ -4,11 +4,11 @@ import * as v from 'valibot'
 import { EditPage, head } from '../components/editPage'
 import { requireAuth } from '../middlewares/requireAuth'
 import { purgePostCache } from '../services/cache'
-import { addPost } from '../services/db'
+import { createPost } from '../services/db'
 import { parseMarkdown } from '../services/markdown'
 
 const template = `---
-id: 
+date: 
 title: 
 description: 
 tags: []
@@ -21,9 +21,8 @@ export default createRoute(requireAuth, async (c) => {
   const { objects } = await c.env.BUCKET.list()
   return c.render(
     <EditPage
-      id={undefined}
+      post={undefined}
       content={template}
-      errors={[]}
       images={objects.map((obj) => obj.key)}
     />,
     head,
@@ -32,47 +31,23 @@ export default createRoute(requireAuth, async (c) => {
 
 export const POST = createRoute(
   requireAuth,
-  vValidator(
-    'form',
-    v.object({
-      content: v.string(),
-      id: v.union([
-        v.literal(''),
-        v.pipe(v.string(), v.transform(Number), v.number()),
-      ]),
-    }),
-  ),
+  vValidator('form', v.object({ content: v.string() })),
   async (c) => {
-    const { content, id: idUnion } = c.req.valid('form')
-    const result = parseMarkdown(typeof content === 'string' ? content : '')
-
-    const id = idUnion === '' ? undefined : idUnion
+    const { content } = c.req.valid('form')
+    const result = parseMarkdown(content)
 
     if (!result.success) {
-      console.log(result.errors)
-      const { objects } = await c.env.BUCKET.list()
-
-      return c.render(
-        <EditPage
-          id={id}
-          content={content}
-          errors={result.errors}
-          images={objects.map((obj) => obj.key)}
-        />,
-        head,
-      )
+      return c.json({ errors: result.errors }, 400)
     }
 
     const { tags, ...rest } = result.frontmatter
 
-    const post = {
-      ...rest,
-      content,
+    const status = await createPost(c.env.DB, { ...rest, content }, tags)
+    if (status === 'date-taken') {
+      return c.json({ errors: ['Another post already has this date'] }, 409)
     }
-
-    await addPost(c.env.DB, post, tags)
     await purgePostCache()
 
-    return c.redirect('/dashboard', 303)
+    return c.json({ date: rest.date })
   },
 )

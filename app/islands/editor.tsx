@@ -7,7 +7,9 @@ import { LucideIcon } from '../components/lucideIcon'
 import { ModelPicker } from '../components/modelPicker'
 import { Preview } from '../components/preview'
 import { highlight, initHighlighter } from '../lib/highlight.client'
+import { guardLeave } from '../lib/leaveGuard.client'
 import { markdownToBlocks } from '../lib/markdown'
+import { hasUnsavedChanges, savePost } from '../lib/savePost'
 import { createScrollSync } from '../lib/scrollSync.client'
 
 const handleKeydown = (
@@ -52,22 +54,26 @@ const highlightPrediction = (
 
 export const Editor = ({
   initialValue = '',
-  id,
+  post,
 }: {
   initialValue?: string
-  id: number | undefined
+  post: { id: number; date: number } | undefined
 }) => {
   const codeBlockRef = useRef<HTMLElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const editorPaneRef = useRef<HTMLDivElement>(null)
   const previewPaneRef = useRef<HTMLDivElement>(null)
   const scrollSyncRef = useRef<ReturnType<typeof createScrollSync>>(null)
+  const savedContentRef = useRef(initialValue)
   const [content, setContent] = useState(initialValue)
   const [cursorPos, setCursorPos] = useState<number | undefined>(undefined)
   const [prediction, setPrediction] = useState<string>('')
   const [isComposing, setIsComposing] = useState(false)
   const [predictionEnabled, setPredictionEnabled] = useState(true)
   const [unavailableModel, setUnavailableModel] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [errors, setErrors] = useState<string[]>([])
   const blocks = useMemo(() => markdownToBlocks(content), [content])
 
   useEffect(() => {
@@ -82,6 +88,18 @@ export const Editor = ({
     scrollSyncRef.current = scrollSync
     return scrollSync.destroy
   }, [])
+
+  useEffect(
+    () =>
+      guardLeave(() => {
+        const current = textareaRef.current?.value
+        return (
+          current !== undefined &&
+          hasUnsavedChanges(current, savedContentRef.current ?? '')
+        )
+      }),
+    [],
+  )
 
   useEffect(() => {
     scrollSyncRef.current?.syncFrom('editor')
@@ -143,8 +161,20 @@ export const Editor = ({
     }
   }
 
+  const toolbarStyle = css({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '2',
+    mb: '3',
+    fontSize: 'sm',
+  })
+  // Only the panes go beyond the width of the article
   const layoutStyle = grid({
     position: 'relative',
+    left: '[50%]',
+    transform: 'translateX(-50%)',
+    w: '[calc(100svw - 1.75rem)]',
+    maxW: '6xl',
     columns: 2,
     mb: '6',
   })
@@ -186,55 +216,102 @@ export const Editor = ({
       outline: 'none',
     },
   })
-  const buttonContainer = css({
-    position: 'absolute',
-    left: '[50%]',
-    top: '3',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6',
-  })
   const buttonBaseStyle = css.raw({
     fontSize: 'xl',
     p: '2.5',
-    rounded: 'full',
+    rounded: 'lg',
     borderWidth: '1px',
-    borderColor: 'neutral.400',
+    borderColor: 'neutral.200',
     cursor: 'pointer',
-    bg: 'neutral.50',
     transition: 'colors',
     _hover: {
-      bg: 'neutral.400',
-      color: 'neutral.50',
+      borderColor: 'neutral.400',
     },
   })
   const buttonStyle = css(buttonBaseStyle)
   const submitBStyle = css(buttonBaseStyle, {
     _hover: {
+      color: 'neutral.50',
       bg: 'neutral.900',
       borderColor: 'neutral.900',
     },
   })
   const disabledBStyle = css(buttonBaseStyle, {
     color: 'neutral.300',
-    borderColor: 'neutral.200',
   })
 
-  const submitHandler = (e: SubmitEvent) => {
-    if (!window.confirm('Are you sure you want to submit?')) {
-      e.preventDefault()
+  const savedBStyle = css(buttonBaseStyle, {
+    bg: 'emerald.100',
+    borderColor: 'emerald.300',
+    _hover: {
+      borderColor: 'emerald.300',
+    },
+  })
+  const errorStyle = css({ pl: '8', mb: '4', color: 'red.700' })
+
+  const submitHandler = async (e: SubmitEvent) => {
+    e.preventDefault()
+    if (isSaving || !window.confirm('Are you sure you want to submit?')) {
+      return
     }
+
+    setIsSaving(true)
+    setErrors([])
+    const result = await savePost(content, post?.id)
+    if (!result.success) {
+      setIsSaving(false)
+      setErrors(result.errors)
+      return
+    }
+
+    savedContentRef.current = content
+    // The URL of this page contains the date. Stay read-only until it changes,
+    // as further edits would be lost
+    if (result.date !== post?.date) {
+      window.location.replace(`/posts/${result.date}/edit`)
+      return
+    }
+    setIsSaving(false)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 1500)
   }
 
   return (
     <>
-      <ModelPicker
-        unavailableModel={unavailableModel}
-        onChange={() => setUnavailableModel(null)}
-      />
+      <div class={toolbarStyle}>
+        <ModelPicker
+          unavailableModel={unavailableModel}
+          onChange={() => setUnavailableModel(null)}
+        />
+        <button
+          type="button"
+          aria-pressed={predictionEnabled ? 'true' : 'false'}
+          class={predictionEnabled ? buttonStyle : disabledBStyle}
+          onClick={() => setPredictionEnabled(!predictionEnabled)}
+        >
+          <LucideIcon icon={Brain} title="Toggle AI suggestion" />
+        </button>
+        <button
+          type="submit"
+          form="editorForm"
+          disabled={isSaving}
+          class={saved ? savedBStyle : submitBStyle}
+        >
+          <LucideIcon icon={CloudUpload} title="Submit" />
+        </button>
+      </div>
+      {errors.length > 0 && (
+        <ul role="alert" class={errorStyle}>
+          {errors.map((error) => (
+            <li key={error} class={css({ listStyleType: 'disc' })}>
+              {error}
+            </li>
+          ))}
+        </ul>
+      )}
       <div class={layoutStyle}>
         <form
+          id="editorForm"
           method="post"
           action="/new"
           onSubmit={(e) => submitHandler(e as SubmitEvent)}
@@ -246,6 +323,7 @@ export const Editor = ({
             <textarea
               name="content"
               value={content}
+              readOnly={isSaving}
               ref={textareaRef}
               onChange={(e) => {
                 setContent((e.target as HTMLTextAreaElement).value)
@@ -261,19 +339,6 @@ export const Editor = ({
               class={editorStyle}
             />
           </div>
-          <div class={buttonContainer}>
-            <button type="submit" class={submitBStyle}>
-              <LucideIcon icon={CloudUpload} title="Submit" />
-            </button>
-            <button
-              type="button"
-              class={predictionEnabled ? buttonStyle : disabledBStyle}
-              onClick={() => setPredictionEnabled(!predictionEnabled)}
-            >
-              <LucideIcon icon={Brain} title="Toggle AI suggestion" />
-            </button>
-          </div>
-          <input type="hidden" name="id" value={id} />
         </form>
         <Preview blocks={blocks} paneRef={previewPaneRef} />
       </div>
