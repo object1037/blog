@@ -1,6 +1,7 @@
 import { Trash } from 'lucide'
 import { css } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
+import { releaseLeaveGuard } from '../lib/leaveGuard.client'
 
 export const DeletePostButton = ({ id }: { id: number }) => {
   const handleDelete = async (id: number) => {
@@ -8,6 +9,8 @@ export const DeletePostButton = ({ id }: { id: number }) => {
       await fetch(`/posts/${id}`, {
         method: 'DELETE',
       })
+      // Do not ask about unsaved changes of the deleted post
+      releaseLeaveGuard()
       window.location.replace('/dashboard')
     }
   }

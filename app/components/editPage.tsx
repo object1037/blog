@@ -12,15 +12,12 @@ export const head = {
 export const EditPage = ({
   id,
   content,
-  errors,
   images,
 }: {
   id: number | undefined
   content: string
-  errors: string[]
   images: string[]
 }) => {
-  const errorStyle = css({ pl: '8', mb: '4', color: 'red.700' })
   const dangerZoneStyle = css({
     borderTopWidth: '1px',
     borderColor: 'neutral.200',
@@ -31,15 +28,6 @@ export const EditPage = ({
   return (
     <>
       <Meta title="Edit Post" />
-      {errors.length > 0 && (
-        <ul class={errorStyle}>
-          {errors.map((error) => (
-            <li key={error} class={css({ listStyleType: 'disc' })}>
-              {error}
-            </li>
-          ))}
-        </ul>
-      )}
       <Editor initialValue={content} id={id} />
       <ImageWidget images={images} />
       {id && (

@@ -7,7 +7,9 @@ import { LucideIcon } from '../components/lucideIcon'
 import { ModelPicker } from '../components/modelPicker'
 import { Preview } from '../components/preview'
 import { highlight, initHighlighter } from '../lib/highlight.client'
+import { guardLeave } from '../lib/leaveGuard.client'
 import { markdownToBlocks } from '../lib/markdown'
+import { hasUnsavedChanges, savePost } from '../lib/savePost'
 import { createScrollSync } from '../lib/scrollSync.client'
 
 const handleKeydown = (
@@ -62,12 +64,16 @@ export const Editor = ({
   const editorPaneRef = useRef<HTMLDivElement>(null)
   const previewPaneRef = useRef<HTMLDivElement>(null)
   const scrollSyncRef = useRef<ReturnType<typeof createScrollSync>>(null)
+  const savedContentRef = useRef(initialValue)
   const [content, setContent] = useState(initialValue)
   const [cursorPos, setCursorPos] = useState<number | undefined>(undefined)
   const [prediction, setPrediction] = useState<string>('')
   const [isComposing, setIsComposing] = useState(false)
   const [predictionEnabled, setPredictionEnabled] = useState(true)
   const [unavailableModel, setUnavailableModel] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [errors, setErrors] = useState<string[]>([])
   const blocks = useMemo(() => markdownToBlocks(content), [content])
 
   useEffect(() => {
@@ -82,6 +88,18 @@ export const Editor = ({
     scrollSyncRef.current = scrollSync
     return scrollSync.destroy
   }, [])
+
+  useEffect(
+    () =>
+      guardLeave(() => {
+        const current = textareaRef.current?.value
+        return (
+          current !== undefined &&
+          hasUnsavedChanges(current, savedContentRef.current ?? '')
+        )
+      }),
+    [],
+  )
 
   useEffect(() => {
     scrollSyncRef.current?.syncFrom('editor')
@@ -222,10 +240,38 @@ export const Editor = ({
     color: 'neutral.300',
   })
 
-  const submitHandler = (e: SubmitEvent) => {
-    if (!window.confirm('Are you sure you want to submit?')) {
-      e.preventDefault()
+  const savedBStyle = css(buttonBaseStyle, {
+    bg: 'emerald.100',
+    borderColor: 'emerald.300',
+    _hover: {
+      borderColor: 'emerald.300',
+    },
+  })
+  const errorStyle = css({ pl: '8', mb: '4', color: 'red.700' })
+
+  const submitHandler = async (e: SubmitEvent) => {
+    e.preventDefault()
+    if (isSaving || !window.confirm('Are you sure you want to submit?')) {
+      return
     }
+
+    setIsSaving(true)
+    setErrors([])
+    const result = await savePost(content)
+    setIsSaving(false)
+    if (!result.success) {
+      setErrors(result.errors)
+      return
+    }
+
+    savedContentRef.current = content
+    // The heading and the delete button belong to the post of this page
+    if (result.id !== id) {
+      window.location.replace(`/posts/${result.id}/edit`)
+      return
+    }
+    setSaved(true)
+    setTimeout(() => setSaved(false), 1500)
   }
 
   return (
@@ -243,10 +289,24 @@ export const Editor = ({
         >
           <LucideIcon icon={Brain} title="Toggle AI suggestion" />
         </button>
-        <button type="submit" form="editorForm" class={submitBStyle}>
+        <button
+          type="submit"
+          form="editorForm"
+          disabled={isSaving}
+          class={saved ? savedBStyle : submitBStyle}
+        >
           <LucideIcon icon={CloudUpload} title="Submit" />
         </button>
       </div>
+      {errors.length > 0 && (
+        <ul role="alert" class={errorStyle}>
+          {errors.map((error) => (
+            <li key={error} class={css({ listStyleType: 'disc' })}>
+              {error}
+            </li>
+          ))}
+        </ul>
+      )}
       <div class={layoutStyle}>
         <form
           id="editorForm"
@@ -276,7 +336,6 @@ export const Editor = ({
               class={editorStyle}
             />
           </div>
-          <input type="hidden" name="id" value={id} />
         </form>
         <Preview blocks={blocks} paneRef={previewPaneRef} />
       </div>

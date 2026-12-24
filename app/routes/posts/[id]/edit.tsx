@@ -25,7 +25,6 @@ export default createRoute(
       <EditPage
         id={id}
         content={post.content}
-        errors={[]}
         images={objects.map((obj) => obj.key)}
       />,
       {

@@ -1,0 +1,60 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { hasUnsavedChanges, savePost } from './savePost'
+
+const mockFetch = (res: Response | Error, redirected = false) => {
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => {
+    if (res instanceof Error) throw res
+    Object.defineProperty(res, 'redirected', { value: redirected })
+    return res
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+test('detects edits but ignores line ending differences', () => {
+  expect(hasUnsavedChanges('a\nb', 'a\nb')).toBe(false)
+  expect(hasUnsavedChanges('a\nb', 'a\r\nb')).toBe(false)
+  expect(hasUnsavedChanges('a\nc', 'a\r\nb')).toBe(true)
+})
+
+test('posts the content and returns the saved id', async () => {
+  const fetchMock = mockFetch(Response.json({ id: 20250101 }))
+  expect(await savePost('hello')).toEqual({ success: true, id: 20250101 })
+
+  const body = new FormData()
+  body.append('content', 'hello')
+  expect(fetchMock).toHaveBeenCalledWith('/new', { method: 'POST', body })
+})
+
+test('returns the validation errors', async () => {
+  mockFetch(Response.json({ errors: ['Invalid date'] }, { status: 400 }))
+  expect(await savePost('')).toEqual({
+    success: false,
+    errors: ['Invalid date'],
+  })
+})
+
+test('does not take the login page for a successful save', async () => {
+  mockFetch(new Response('<html></html>'), true)
+  const result = await savePost('')
+  expect(result).toEqual({
+    success: false,
+    errors: [expect.stringContaining('Session expired')],
+  })
+})
+
+test('reports server and network failures', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const failure = { success: false, errors: ['Failed to save the post'] }
+
+  mockFetch(new Response('Internal Server Error', { status: 500 }))
+  expect(await savePost('')).toEqual(failure)
+
+  mockFetch(new TypeError('Failed to fetch'))
+  expect(await savePost('')).toEqual(failure)
+})
