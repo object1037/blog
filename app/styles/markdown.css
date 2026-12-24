@@ -43,7 +43,7 @@
   }
 
   a {
-    color: #e21352;
+    color: light-dark(#e21352, #ff6b8f);
     &:hover {
       text-decoration: underline;
     }
@@ -81,13 +81,13 @@
 
   hr {
     margin: 2.5rem 0;
-    border-top: 1px solid #404040; /* neutral.700 */
+    border-top: 1px solid light-dark(#404040, #e5e5e5); /* neutral.700 */
   }
 
   blockquote {
-    border-left: solid 3px #e5e5e5; /* neutral.200 */
+    border-left: solid 3px light-dark(#e5e5e5, #404040); /* neutral.200 */
     padding: 0.125rem 1rem;
-    color: #737373; /* neutral.500 */
+    color: light-dark(#737373, #a3a3a3); /* neutral.500 */
     p {
       margin: 0.75rem 0;
     }
@@ -102,7 +102,7 @@
   }
 
   code {
-    background-color: #e5e5e5; /* neutral.200 */
+    background-color: light-dark(#e5e5e5, #404040); /* neutral.200 */
     padding: 0.2rem 0.375rem;
     font-family:
       ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
@@ -113,7 +113,7 @@
   pre {
     overflow-x: auto;
     padding: 1rem;
-    background-color: #f5f5f5; /* neutral.100 */
+    background-color: light-dark(#f5f5f5, #262626); /* neutral.100 */
     code {
       padding: 0;
       background: transparent;
@@ -127,7 +127,7 @@
   }
 
   div.picture + em {
-    color: #404040; /* neutral.700 */
+    color: light-dark(#404040, #e5e5e5); /* neutral.700 */
     font-size: 0.875rem;
     padding-top: 0.5rem;
     display: inline-block;
@@ -148,13 +148,13 @@
   }
 
   .info {
-    background-color: #eff6ff; /* blue.50 */
+    background-color: light-dark(#eff6ff, #172554); /* blue.50, blue.950 */
   }
   .warn {
-    background-color: #fff7ed; /* orange.50 */
+    background-color: light-dark(#fff7ed, #431407); /* orange.50, orange.950 */
   }
   .danger {
-    background-color: #fef2f2; /* red.50 */
+    background-color: light-dark(#fef2f2, #450a0a); /* red.50, red.950 */
   }
 
   .info::before {

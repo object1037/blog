@@ -1,8 +1,15 @@
+import { css } from '../../styled-system/css'
+
 export const Icon = ({ mono }: { mono?: boolean }) => {
+  // The backdrop is larger than the viewBox, so that the drawing keeps its size
+  const backdropStyle = css({ overflow: 'visible' })
+  const monoStyle = css({ stroke: { base: 'black', _osDark: 'white' } })
+
   return (
     <svg
       role="img"
       aria-label="icon"
+      class={mono ? monoStyle : backdropStyle}
       stroke="#000000"
       stroke-width="6"
       fill="none"
@@ -13,6 +20,9 @@ export const Icon = ({ mono }: { mono?: boolean }) => {
       stroke-linejoin="round"
       xmlns="http://www.w3.org/2000/svg"
     >
+      {!mono && (
+        <circle cx="120" cy="120" r="120" fill="#fff5f6" stroke="none" />
+      )}
       <path
         fill="none"
         d="m 167.64272,185.42606 c -31.81174,3.79136 -63.62349,3.82111 -95.43523,0"

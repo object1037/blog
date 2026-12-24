@@ -1,7 +1,44 @@
 import { defineConfig, defineGlobalStyles } from '@pandacss/dev'
+import presetPanda from '@pandacss/preset-panda'
 import postcss from 'postcss'
 
+const palette = presetPanda.theme.tokens.colors
+
+// Follow the OS setting by swapping the shades themselves, so that components
+// only name the light one
+const adaptive = <T extends Record<string, { value: string }>>(
+  colors: T,
+  darkShades: { [K in keyof T]?: keyof T },
+) =>
+  Object.fromEntries(
+    Object.entries(darkShades).map(([light, dark]) => [
+      light,
+      {
+        value: `light-dark(${colors[light]?.value}, ${colors[dark as keyof T]?.value})`,
+      },
+    ]),
+  )
+
+const adaptiveColors = {
+  neutral: adaptive(palette.neutral, {
+    50: 900,
+    100: 800,
+    200: 700,
+    300: 600,
+    400: 500,
+    500: 400,
+    600: 300,
+    700: 200,
+    800: 100,
+    900: 50,
+  }),
+  red: adaptive(palette.red, { 200: 900, 300: 700, 700: 300 }),
+  orange: adaptive(palette.orange, { 300: 900 }),
+  emerald: adaptive(palette.emerald, { 100: 900, 300: 700 }),
+}
+
 const globalCss = defineGlobalStyles({
+  html: { colorScheme: 'light dark' },
   'html, body': {
     bg: 'neutral.50',
     color: 'neutral.900',
@@ -35,7 +72,7 @@ export default defineConfig({
 
   // Useful for theme customization
   theme: {
-    extend: {},
+    extend: { tokens: { colors: adaptiveColors } },
   },
 
   utilities: {
