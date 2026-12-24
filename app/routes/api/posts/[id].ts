@@ -2,7 +2,7 @@ import { vValidator } from '@hono/valibot-validator'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { requireAuth } from '../../../middlewares/requireAuth'
-import { purgePostCache } from '../../../services/cache'
+import { purgeCache } from '../../../services/cache'
 import { deletePost, updatePost } from '../../../services/db'
 import { parseMarkdown } from '../../../services/markdown'
 
@@ -31,7 +31,7 @@ export const PUT = createRoute(
     if (status === 'date-taken') {
       return c.json({ errors: ['Another post already has this date'] }, 409)
     }
-    await purgePostCache()
+    await purgeCache(c, 'posts')
 
     return c.json({ date: rest.date })
   },
@@ -43,7 +43,7 @@ export const DELETE = createRoute(
   async (c) => {
     const { id } = c.req.valid('param')
     await deletePost(c.env.DB, id)
-    await purgePostCache()
+    await purgeCache(c, 'posts')
     return c.body(null, 204)
   },
 )

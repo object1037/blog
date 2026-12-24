@@ -3,7 +3,7 @@ import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { EditPage, head } from '../components/editPage'
 import { requireAuth } from '../middlewares/requireAuth'
-import { purgePostCache } from '../services/cache'
+import { purgeCache } from '../services/cache'
 import { createPost } from '../services/db'
 import { parseMarkdown } from '../services/markdown'
 
@@ -46,7 +46,7 @@ export const POST = createRoute(
     if (status === 'date-taken') {
       return c.json({ errors: ['Another post already has this date'] }, 409)
     }
-    await purgePostCache()
+    await purgeCache(c, 'posts')
 
     return c.json({ date: rest.date })
   },

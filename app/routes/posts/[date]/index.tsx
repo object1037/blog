@@ -1,5 +1,4 @@
 import { vValidator } from '@hono/valibot-validator'
-import { cache } from 'hono/cache'
 import { raw } from 'hono/html'
 import { jsxRenderer } from 'hono/jsx-renderer'
 import { createRoute } from 'honox/factory'
@@ -15,6 +14,7 @@ import { ToC } from '../../../islands/toc'
 import { ToCMobile } from '../../../islands/tocMobile'
 import { getDatetime } from '../../../lib/getDatetime'
 import { markdownToParts } from '../../../lib/markdown'
+import { cacheable } from '../../../middlewares/cache'
 import { getPostByDate } from '../../../services/db'
 
 const paramSchema = v.object({
@@ -29,10 +29,7 @@ const streamingRenderer = jsxRenderer(
 
 export default createRoute(
   vValidator('param', paramSchema),
-  cache({
-    cacheName: 'post-cache',
-    cacheControl: 'public, max-age=600, s-max-age=86400',
-  }),
+  cacheable({ tag: 'posts', browser: 'no-cache' }),
   streamingRenderer,
   async (c) => {
     const { date } = c.req.valid('param')
