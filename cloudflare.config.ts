@@ -28,6 +28,8 @@ export default defineConfig(({ mode, isPreview }) => {
     compatibilityFlags: ['nodejs_compat'],
     workersDev: false,
     previewUrls: true,
+    // Everything is `no-store` unless a route uses the `cacheable` middleware
+    cache: { enabled: true },
   }
   const env = {
     SECRET: bindings.secret(),

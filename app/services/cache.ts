@@ -1,34 +1,15 @@
-export const POST_CACHE_NAME = 'post-cache'
-export const IMAGE_CACHE_NAME = 'image-cache'
+import type { Context } from 'hono'
 
-type CacheDeleter = Pick<CacheStorage, 'delete'>
+export type CacheTag = 'posts' | 'images'
 
-const resolveCaches = (cachesLike?: CacheDeleter): CacheDeleter | undefined => {
-  if (cachesLike) {
-    return cachesLike
-  }
-  return typeof caches !== 'undefined' ? caches : undefined
-}
-
-const purgeCache = async (
-  name: string,
-  cachesLike?: CacheDeleter,
-): Promise<void> => {
+/** Drops the responses made by `cacheable` with this tag, in every location */
+export const purgeCache = async (c: Context, tag: CacheTag): Promise<void> => {
+  const { cache } = c.executionCtx as ExecutionContext
   try {
-    await resolveCaches(cachesLike)?.delete(name)
+    const result = await cache?.purge({ tags: [tag] })
+    if (result && !result.success)
+      throw new Error(JSON.stringify(result.errors))
   } catch (e) {
-    console.error(`Failed to purge ${name}:`, e)
+    console.error(`Failed to purge ${tag}:`, e)
   }
-}
-
-export const purgePostCache = async (
-  cachesLike?: CacheDeleter,
-): Promise<void> => {
-  await purgeCache(POST_CACHE_NAME, cachesLike)
-}
-
-export const purgeImageCache = async (
-  cachesLike?: CacheDeleter,
-): Promise<void> => {
-  await purgeCache(IMAGE_CACHE_NAME, cachesLike)
 }

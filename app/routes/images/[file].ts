@@ -1,12 +1,12 @@
 import { vValidator } from '@hono/valibot-validator'
-import { cache } from 'hono/cache'
 import { etag } from 'hono/etag'
 import { HTTPException } from 'hono/http-exception'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { imageFileNameSchema } from '../../lib/imageFile'
+import { cacheable } from '../../middlewares/cache'
 import { requireAuth } from '../../middlewares/requireAuth'
-import { purgeImageCache } from '../../services/cache'
+import { purgeCache } from '../../services/cache'
 
 const imageFileSchema = v.pipe(
   v.file(),
@@ -37,7 +37,7 @@ export const PUT = createRoute(
         contentType: 'image/webp',
       },
     })
-    await purgeImageCache()
+    await purgeCache(c, 'images')
 
     return c.json(result)
   },
@@ -59,7 +59,7 @@ export const DELETE = createRoute(
     } catch {
       throw new HTTPException(500, { message: 'Failed to delete image' })
     }
-    await purgeImageCache()
+    await purgeCache(c, 'images')
     return c.json({ success: true })
   },
 )
@@ -72,10 +72,7 @@ export default createRoute(
     }),
   ),
   etag(),
-  cache({
-    cacheName: 'image-cache',
-    cacheControl: 'public, max-age=14400, s-maxage=86400',
-  }),
+  cacheable({ tag: 'images', browser: 'public, max-age=14400' }),
   async (c) => {
     const { file } = c.req.valid('param')
 
