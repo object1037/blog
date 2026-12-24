@@ -43,6 +43,11 @@ test('decodes character references', () => {
   })
 })
 
+test('keeps unescaped ampersands in URLs, like browsers do', () => {
+  const image = 'https://example.com/i.png?w=1&region=jp&copy=2'
+  expect(parse({ 'og:title': 't', 'og:image': image })?.image).toBe(image)
+})
+
 test.each(['http://example.com/a.png', 'javascript:alert(1)', 'https://'])(
   'does not use %s as an image',
   (image) => {

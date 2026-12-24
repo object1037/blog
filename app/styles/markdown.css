@@ -214,6 +214,11 @@
       margin: 0.75rem 0;
     }
   }
+  /* Let long lines, such as the title of a link card, be cut off */
+  .note > div {
+    flex: 1;
+    min-width: 0;
+  }
   .note::before {
     content: "";
     display: inline-block;

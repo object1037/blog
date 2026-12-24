@@ -1,4 +1,4 @@
-import { decodeHTML } from 'entities'
+import { decodeHTML, decodeHTMLAttribute } from 'entities'
 import type { SiteMetadata } from '../lib/linkCard'
 
 const TIMEOUT_MS = 5000
@@ -32,12 +32,14 @@ export const toSiteMetadata = (
   baseUrl: string,
 ): SiteMetadata | undefined => {
   // HTMLRewriter garbles pages that name another charset only in a meta tag
-  const clean = (text = '') =>
-    text.includes('\uFFFD') ? '' : decodeHTML(text).replace(/\s+/g, ' ').trim()
+  const clean = (text: string, decode: (text: string) => string) =>
+    text.includes('\uFFFD') ? '' : decode(text).replace(/\s+/g, ' ').trim()
   const pick = (names: string[]) =>
-    names.map((name) => clean(metaTags.get(name))).find(Boolean)
+    names
+      .map((name) => clean(metaTags.get(name) ?? '', decodeHTMLAttribute))
+      .find(Boolean)
 
-  const title = pick(TITLE_TAGS) ?? clean(titleTag)
+  const title = pick(TITLE_TAGS) ?? clean(titleTag, decodeHTML)
   if (!title) return
   return {
     title,
