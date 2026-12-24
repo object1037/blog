@@ -9,8 +9,10 @@ import { Preview } from '../components/preview'
 import { highlight, initHighlighter } from '../lib/highlight.client'
 import { guardLeave } from '../lib/leaveGuard.client'
 import { markdownToBlocks } from '../lib/markdown'
+import { renderOgImage } from '../lib/ogImage.client'
 import { hasUnsavedChanges, savePost } from '../lib/savePost'
 import { createScrollSync } from '../lib/scrollSync.client'
+import { uploadOgImages } from '../lib/uploadOgImages'
 
 const handleKeydown = (
   e: KeyboardEvent,
@@ -265,6 +267,14 @@ export const Editor = ({
     }
 
     savedContentRef.current = content
+    if (result.ogPost) {
+      const failed = await uploadOgImages([result.ogPost], renderOgImage)
+      if (failed.length > 0) {
+        alert(
+          'The post was saved, but its OGP image could not be updated. Submit again, or update all images from the dashboard.',
+        )
+      }
+    }
     // The URL of this page contains the date. Stay read-only until it changes,
     // as further edits would be lost
     if (result.date !== post?.date) {

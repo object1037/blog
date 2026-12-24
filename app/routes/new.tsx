@@ -6,11 +6,13 @@ import { requireAuth } from '../middlewares/requireAuth'
 import { purgeCache } from '../services/cache'
 import { createPost } from '../services/db'
 import { parseMarkdown } from '../services/markdown'
+import { listPostImages, toOgPost } from '../services/ogImage'
 
 const template = `---
 date: 
 title: 
 description: 
+image: 
 tags: []
 public: false
 ---
@@ -18,13 +20,9 @@ public: false
 `
 
 export default createRoute(requireAuth, async (c) => {
-  const { objects } = await c.env.BUCKET.list()
+  const images = await listPostImages(c.env.BUCKET)
   return c.render(
-    <EditPage
-      post={undefined}
-      content={template}
-      images={objects.map((obj) => obj.key)}
-    />,
+    <EditPage post={undefined} content={template} images={images} />,
     head,
   )
 })
@@ -40,7 +38,8 @@ export const POST = createRoute(
       return c.json({ errors: result.errors }, 400)
     }
 
-    const { tags, ...rest } = result.frontmatter
+    // The image is not in the database, but read from the content
+    const { tags, image: _image, ...rest } = result.frontmatter
 
     const status = await createPost(c.env.DB, { ...rest, content }, tags)
     if (status === 'date-taken') {
@@ -48,6 +47,6 @@ export const POST = createRoute(
     }
     await purgeCache(c, 'posts')
 
-    return c.json({ date: rest.date })
+    return c.json({ date: rest.date, ogPost: toOgPost(result.frontmatter) })
   },
 )

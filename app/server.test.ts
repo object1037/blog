@@ -1,8 +1,9 @@
 import { serializeSigned } from 'hono/utils/cookie'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('hono/dev', () => ({ showRoutes: () => {} }))
-vi.mock('./services/db', () => {
+const save = vi.hoisted(() => vi.fn())
+vi.mock('./services/db', async (importOriginal) => {
   const post = {
     id: 1,
     date: 20250101,
@@ -13,10 +14,22 @@ vi.mock('./services/db', () => {
     tags: ['tag'],
   }
   return {
+    ...(await importOriginal<typeof import('./services/db')>()),
+    createPost: async (_db: unknown, saved: unknown) => {
+      save(saved)
+      return 'saved'
+    },
+    updatePost: async (_db: unknown, _id: number, saved: unknown) => {
+      save(saved)
+      return 'saved'
+    },
     getPublicPosts: async () => [post],
     getPostsWithTag: async () => [post],
     getTags: async () => [{ name: 'tag', count: 1 }],
-    getPostByDate: async () => post,
+    deletePost: async () => {},
+    // Private posts are not found either
+    getPostByDate: async (_db: unknown, date: number) =>
+      date === post.date ? post : undefined,
   }
 })
 
@@ -25,22 +38,34 @@ const purge = vi.fn(async (_options: { tags: string[] }) => ({
   errors: [],
 }))
 
+const bucket = {
+  get: vi.fn(async () => ({ body: 'image', httpEtag: '"etag"' })),
+  head: vi.fn(async () => ({ etag: '0123456789' })),
+  list: vi.fn(async () => ({ objects: [] })),
+  put: vi.fn(async () => ({})),
+  delete: vi.fn(async () => {}),
+}
+
 const request = async (path: string, init: RequestInit = {}) => {
   const { default: app } = await import('./server')
   const env = {
     SECRET: 's',
     RP_ID: 'localhost',
     KV: { get: async () => '' },
-    BUCKET: {
-      get: async () => ({ body: 'image', httpEtag: '"etag"' }),
-      put: async () => ({}),
-      delete: async () => {},
-    },
+    BUCKET: bucket,
   }
   return app.request(path, init, env, {
     cache: { purge },
   } as unknown as ExecutionContext)
 }
+
+afterEach(() => {
+  vi.clearAllMocks()
+})
+
+const login = async () => ({
+  Cookie: await serializeSigned('sessionId', 'id', 's'),
+})
 
 test.each([
   ['/login', 200],
@@ -89,16 +114,137 @@ describe('images', () => {
   })
 
   test.each(['PUT', 'DELETE'])('%s purges only that image', async (method) => {
-    purge.mockClear()
     const body = new FormData()
     body.append('file', new File(['x'], 'a.webp', { type: 'image/webp' }))
     const res = await request(url, {
       method,
-      headers: { Cookie: await serializeSigned('sessionId', 'id', 's') },
+      headers: await login(),
       ...(method === 'PUT' && { body }),
     })
     expect(res.status).toBe(200)
     const tag = tagOf(await request(url))
     expect(purge).toHaveBeenCalledExactlyOnceWith({ tags: [tag] })
+  })
+})
+
+const savePost = async (method: string, path: string, line = '') => {
+  const body = new FormData()
+  body.append(
+    'content',
+    `---\ndate: 20250101\ntitle: t\ndescription: d\ntags: []\npublic: true\n${line}\n---\n`,
+  )
+  return request(path, { method, headers: await login(), body })
+}
+
+describe.each([
+  ['POST', '/new'],
+  ['PUT', '/api/posts/1'],
+])('%s %s', (method, path) => {
+  test('asks for a generated image', async () => {
+    const res = await savePost(method, path)
+    expect(await res.json()).toEqual({
+      date: 20250101,
+      ogPost: { title: 't', date: 20250101 },
+    })
+  })
+
+  test('keeps the image out of the database', async () => {
+    const line = 'image: https://example.com/a.png'
+    const res = await savePost(method, path, line)
+    expect(await res.json()).toEqual({ date: 20250101, ogPost: null })
+    expect(save).toHaveBeenCalledOnce()
+    // There is no such column. The image is read from the content
+    expect(save.mock.calls[0]?.[0]).not.toHaveProperty('image')
+  })
+})
+
+describe('OGP images', () => {
+  const url = '/posts/20250101/og.png'
+  const privateUrl = '/posts/20250102/og.png'
+  const png = (size = 1) =>
+    new File([new Uint8Array(size)], 'og.png', { type: 'image/png' })
+  const upload = async (path: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request(path, { method: 'PUT', headers: await login(), body })
+  }
+
+  test('serves the image of a post until a post changes', async () => {
+    const res = await request(url)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('image/png')
+    expect(res.headers.get('Cache-Tag')).toBe('posts')
+    expect(bucket.get).toHaveBeenCalledExactlyOnceWith('og/localhost/1.png')
+  })
+
+  test('has no image for private or missing posts', async () => {
+    const res = await request(privateUrl)
+    expect(res.status).toBe(404)
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+  })
+
+  test('links the page to its image', async () => {
+    const res = await request('/posts/20250101')
+    const html = await res.text()
+    const head = html.slice(0, html.indexOf('</head>'))
+    expect(head).toContain('/posts/20250101/og.png?v=01234567')
+  })
+
+  test('needs a login to replace an image', async () => {
+    const body = new FormData()
+    body.append('file', png())
+    const res = await request(url, { method: 'PUT', body })
+    expect(res.status).toBe(302)
+    expect(bucket.put).not.toHaveBeenCalled()
+  })
+
+  test('stores a PNG under the id of the post', async () => {
+    const res = await upload(url, png(1024 * 1024))
+    expect(res.status).toBe(200)
+    expect(bucket.put).toHaveBeenCalledExactlyOnceWith(
+      'og/localhost/1.png',
+      expect.any(File),
+      { httpMetadata: { contentType: 'image/png' } },
+    )
+    // Purges are limited, so the client asks for one after all uploads
+    expect(purge).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['another type', new File(['x'], 'og.webp', { type: 'image/webp' })],
+    ['more than 1 MB', png(1024 * 1024 + 1)],
+  ])('refuses %s', async (_, file) => {
+    expect((await upload(url, file)).status).toBe(400)
+    expect(bucket.put).not.toHaveBeenCalled()
+  })
+
+  test('does not store an image for a private post', async () => {
+    expect((await upload(privateUrl, png())).status).toBe(404)
+    expect(bucket.put).not.toHaveBeenCalled()
+  })
+
+  test('purges the posts on request', async () => {
+    const path = '/api/purge-posts'
+    expect((await request(path, { method: 'POST' })).status).toBe(302)
+    expect(purge).not.toHaveBeenCalled()
+
+    const res = await request(path, { method: 'POST', headers: await login() })
+    expect(res.status).toBe(204)
+    expect(purge).toHaveBeenCalledExactlyOnceWith({ tags: ['posts'] })
+  })
+
+  test('deletes the image together with the post', async () => {
+    const init = { method: 'DELETE', headers: await login() }
+    expect((await request('/api/posts/1', init)).status).toBe(204)
+    expect(bucket.delete).toHaveBeenCalledExactlyOnceWith('og/localhost/1.png')
+  })
+
+  test('deletes the post even if its image cannot be deleted', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    bucket.delete.mockRejectedValueOnce(new Error('unavailable'))
+    const init = { method: 'DELETE', headers: await login() }
+    expect((await request('/api/posts/1', init)).status).toBe(204)
+    expect(log).toHaveBeenCalledOnce()
+    log.mockRestore()
   })
 })

@@ -1,15 +1,23 @@
 import * as v from 'valibot'
+import type { OgPost } from './ogImage'
 import { warnIfNotPurged } from './purgeWarning'
 
 const responseSchema = v.union([
-  v.object({ date: v.number() }),
+  v.object({
+    date: v.number(),
+    ogPost: v.nullable(v.object({ title: v.string(), date: v.number() })),
+  }),
   v.object({ errors: v.array(v.string()) }),
 ])
 
 type SaveResult =
-  { success: true; date: number } | { success: false; errors: string[] }
+  | { success: true; date: number; ogPost: OgPost | null }
+  | { success: false; errors: string[] }
 
-/** Creates a new post when `id` is omitted */
+/**
+ * Creates a new post when `id` is omitted.
+ * `ogPost` is what to draw if the post needs a generated image.
+ */
 export const savePost = async (
   content: string,
   id?: number,
@@ -31,7 +39,7 @@ export const savePost = async (
     warnIfNotPurged(res)
     const result = v.parse(responseSchema, await res.json())
     return 'date' in result
-      ? { success: true, date: result.date }
+      ? { success: true, ...result }
       : { success: false, errors: result.errors }
   } catch (e) {
     console.error(e)

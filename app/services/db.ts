@@ -2,6 +2,8 @@ import { and, count, desc, eq, inArray, lt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import * as v from 'valibot'
 import { parseYaml } from '../lib/frontmatter'
+import type { OgPost } from '../lib/ogImage'
+import { getPostImage, postImageSchema } from '../lib/postImage'
 import * as schema from '../lib/schema'
 
 const { posts, postsToTags } = schema
@@ -13,8 +15,13 @@ export type Posts = Array<
   }
 >
 export type Tags = NonNullable<Awaited<ReturnType<typeof getTags>>>
-export type FrontMatter = Omit<Post, 'id' | 'content'> & { public: boolean }
-export type PostInput = Omit<FrontMatter, 'tags'> & { content: string }
+export type FrontMatter = Omit<Post, 'id' | 'content'> & {
+  public: boolean
+  image?: string | undefined
+}
+export type PostInput = Omit<FrontMatter, 'tags' | 'image'> & {
+  content: string
+}
 
 const DATE_FORMAT_ERROR = 'Must be an 8-digit date like 20250101'
 
@@ -50,6 +57,7 @@ const frontmatterSchema = v.object({
   description: v.string(),
   public: v.boolean(),
   tags: v.array(v.string()),
+  image: v.optional(postImageSchema),
 })
 
 export const parseFrontmatter = v.pipe(
@@ -134,6 +142,19 @@ export const getAllPosts = async (db_binding: D1Database) => {
     .orderBy(desc(posts.date))
 
   return results
+}
+
+/** The public posts that do not bring their own image */
+export const getOgPosts = async (db_binding: D1Database): Promise<OgPost[]> => {
+  const results = await drizzle(db_binding)
+    .select({ title: posts.title, date: posts.date, content: posts.content })
+    .from(posts)
+    .where(eq(posts.public, true))
+    .orderBy(desc(posts.date))
+
+  return results
+    .filter(({ content }) => !getPostImage(content))
+    .map(({ title, date }) => ({ title, date }))
 }
 
 // Private posts have no tags in the database

@@ -6,13 +6,15 @@ import { LucideIcon } from '../components/lucideIcon'
 import { Meta } from '../components/meta'
 import { PostList } from '../components/postList'
 import { SessionList } from '../components/sessionList'
+import { OgImagesButton } from '../islands/ogImagesButton'
 import { requireAuth } from '../middlewares/requireAuth'
-import { getAllPosts } from '../services/db'
+import { getAllPosts, getOgPosts } from '../services/db'
 import { getSessions } from '../services/session'
 
 export default createRoute(requireAuth, async (c) => {
   const sessions = await getSessions(c)
   const posts = await getAllPosts(c.env.DB)
+  const ogPosts = await getOgPosts(c.env.DB)
   const sessionId = c.get('sessionId')
 
   const postsFlexStyle = flex({
@@ -47,9 +49,12 @@ export default createRoute(requireAuth, async (c) => {
       />
       <div class={postsFlexStyle}>
         <h2 class={h2Style}>Posts</h2>
-        <a href="/new" class={newBStyle}>
-          <LucideIcon icon={Plus} title="New Post" />
-        </a>
+        <div class={flex({ gap: '2' })}>
+          <OgImagesButton posts={ogPosts} />
+          <a href="/new" class={newBStyle}>
+            <LucideIcon icon={Plus} title="New Post" />
+          </a>
+        </div>
       </div>
       <PostList posts={posts} dash={true} />
     </>,
