@@ -44,7 +44,7 @@ test('blocks add up to the same HTML as the whole document', () => {
 
 test('each block points at its line in the source, frontmatter included', () => {
   const lines = source.split('\n')
-  expect(markdownToBlocks(source).map(({ line }) => lines[line])).toEqual([
+  expect(markdownToBlocks(source).map(({ line = -1 }) => lines[line])).toEqual([
     '# Title',
     'text [ref][r]',
     '- a',
@@ -105,5 +105,46 @@ describe('link cards', () => {
     '```\nhttps://example.com\n```',
   ])('%j has no card', (markdown) => {
     expect(cardsIn(markdown)).toEqual([])
+  })
+})
+
+describe('footnotes', () => {
+  const render = (markdown: string) =>
+    markdownToParts(markdown)
+      .parts.map(({ html }) => html)
+      .join('')
+
+  test('a definition moves to the end of the document', () => {
+    const html = render('a[^1]\n\n[^1]: note\n\nb')
+    expect(html).toContain('<p>a<sup class="footnote-ref">')
+    expect(html).toMatch(/<p>b<\/p>\n<section class="footnotes"/)
+    expect(html).toMatch(/<li id="fn1".*><p>note .*<\/p>\n<\/li>/)
+    expect(html).toMatch(/<\/section>\n$/)
+  })
+
+  test('a reference does not change the id of its heading', () => {
+    expect(render('## Link[^1]\n\n[^1]: note')).toContain('<h2 id="link">')
+  })
+
+  test('repeated references share a number', () => {
+    const html = render('a[^x] b[^x]\n\n[^x]: note')
+    expect(html.match(/\[1\]<\/a>/g)).toHaveLength(2)
+  })
+
+  test('a note with only a URL keeps it as text', () => {
+    const { parts } = markdownToParts('a[^1]\n\n[^1]: https://example.com')
+    expect(parts).toHaveLength(1)
+    expect(parts[0]?.html).toContain(
+      '<a href="https://example.com">https://example.com</a>',
+    )
+  })
+
+  test('there is no section without footnotes', () => {
+    expect(render('a')).toBe('<p>a</p>\n')
+  })
+
+  test('they are a single preview block without a line', () => {
+    const blocks = markdownToBlocks('a[^1] b[^2]\n\n[^1]: c\n[^2]: d\n\ne')
+    expect(blocks.map(({ line }) => line)).toEqual([0, 5, undefined])
   })
 })

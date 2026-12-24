@@ -192,6 +192,21 @@
     }
   }
 
+  .footnote-ref {
+    font-size: 0.75rem;
+    font-weight: 400;
+    /* Raised by the size of the text it is attached to, such as a heading */
+    top: auto;
+    vertical-align: super;
+    margin-left: 0.125rem;
+  }
+  .footnotes {
+    margin-top: 3rem;
+    border-top: 1px solid light-dark(#e5e5e5, #404040); /* neutral.200 */
+    font-size: 0.875rem;
+    color: light-dark(#404040, #e5e5e5); /* neutral.700 */
+  }
+
   .note {
     padding: 0.25rem 1rem;
     display: flex;

@@ -3,6 +3,7 @@ import type { Token } from 'markdown-it/index.js'
 import anchor from 'markdown-it-anchor'
 import type { ContainerOpts } from 'markdown-it-container'
 import container from 'markdown-it-container'
+import footnote from 'markdown-it-footnote'
 import { thumbHashToDataURL } from 'thumbhash'
 import * as v from 'valibot'
 import { css } from '../../styled-system/css'
@@ -26,7 +27,14 @@ const createRenderer = (onCodeBlock?: () => void) => {
       level: [1, 2, 3, 4],
       tabIndex: false,
     })
+    .use(footnote)
     .use(linkCard)
+
+  md.renderer.rules.footnote_block_open = () =>
+    '<section class="footnotes" aria-label="Footnotes">\n<ol>\n'
+  // The default numbers repeated references as [1:1]
+  md.renderer.rules.footnote_caption = (tokens, idx) =>
+    `[${tokens[idx]?.meta.id + 1}]`
 
   md.renderer.rules.image = (tokens, idx, options, env, slf) => {
     const token = tokens[idx]
@@ -102,7 +110,8 @@ export const markdownToParts = (markdown: string) => {
   return { parts, hasCodeBlock }
 }
 
-export type MarkdownBlock = { html: string; line: number }
+/** Footnotes are gathered from all over the source, so they have no `line` */
+export type MarkdownBlock = { html: string; line: number | undefined }
 
 /** Render each top-level block separately, with its line number in `markdown` */
 export const markdownToBlocks = (markdown: string): MarkdownBlock[] => {
@@ -119,9 +128,10 @@ export const markdownToBlocks = (markdown: string): MarkdownBlock[] => {
   tokens.forEach((token, i) => {
     depth += token.nesting
     if (depth > 0) return
+    const line = tokens[start]?.map?.[0]
     blocks.push({
       html: md.renderer.render(tokens.slice(start, i + 1), md.options, env),
-      line: firstLine + (tokens[start]?.map?.[0] ?? 0),
+      line: line === undefined ? undefined : firstLine + line,
     })
     start = i + 1
   })
@@ -147,12 +157,16 @@ const getBareLink = (inline: Token | undefined): CardLink | undefined => {
 const linkCard = (md: MarkdownIt) => {
   md.core.ruler.push('link_card', (state) => {
     const tokens: Token[] = []
-    // Lists and quotes keep their links as text
+    // Lists, quotes and footnotes keep their links as text
     let excluded = 0
     for (let i = 0; i < state.tokens.length; i++) {
       const token = state.tokens[i]
       if (!token) continue
-      if (/^(blockquote|bullet_list|ordered_list)_/.test(token.type)) {
+      if (
+        /^(blockquote|bullet_list|ordered_list|footnote)_(open|close)$/.test(
+          token.type,
+        )
+      ) {
         excluded += token.nesting
       }
       const link =
