@@ -150,7 +150,13 @@ export const Editor = ({
     mb: '3',
     fontSize: 'sm',
   })
+  // Only the panes go beyond the width of the article
   const layoutStyle = grid({
+    position: 'relative',
+    left: '[50%]',
+    transform: 'translateX(-50%)',
+    w: '[calc(100svw - 1.75rem)]',
+    maxW: '6xl',
     columns: 2,
     mb: '6',
   })

@@ -20,13 +20,6 @@ export const EditPage = ({
   errors: string[]
   images: string[]
 }) => {
-  const containerStyle = css({
-    position: 'relative',
-    w: '[calc(100svw - 1.75rem)]',
-    maxW: '6xl',
-    left: '[50%]',
-    transform: 'translateX(-50%)',
-  })
   const errorStyle = css({ pl: '8', mb: '4', color: 'red.700' })
   const dangerZoneStyle = css({
     borderTopWidth: '1px',
@@ -38,19 +31,17 @@ export const EditPage = ({
   return (
     <>
       <Meta title="Edit Post" />
-      <div class={containerStyle}>
-        {errors.length > 0 && (
-          <ul class={errorStyle}>
-            {errors.map((error) => (
-              <li key={error} class={css({ listStyleType: 'disc' })}>
-                {error}
-              </li>
-            ))}
-          </ul>
-        )}
-        <Editor initialValue={content} id={id} />
-        <ImageWidget images={images} />
-      </div>
+      {errors.length > 0 && (
+        <ul class={errorStyle}>
+          {errors.map((error) => (
+            <li key={error} class={css({ listStyleType: 'disc' })}>
+              {error}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Editor initialValue={content} id={id} />
+      <ImageWidget images={images} />
       {id && (
         <div class={dangerZoneStyle}>
           <DeletePostButton id={id} />
