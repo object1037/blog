@@ -127,20 +127,35 @@ describe('images', () => {
   })
 })
 
-test.each([
-  ['POST', '/new'],
-  ['PUT', '/api/posts/1'],
-])('%s %s keeps the image out of the database', async (method, path) => {
+const savePost = async (method: string, path: string, line = '') => {
   const body = new FormData()
   body.append(
     'content',
-    '---\ndate: 20250101\ntitle: t\ndescription: d\ntags: []\npublic: true\nimage: https://example.com/a.png\n---\n',
+    `---\ndate: 20250101\ntitle: t\ndescription: d\ntags: []\npublic: true\n${line}\n---\n`,
   )
-  const res = await request(path, { method, headers: await login(), body })
-  expect(res.status).toBe(200)
-  expect(save).toHaveBeenCalledOnce()
-  // There is no such column. The image is read from the content
-  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('image')
+  return request(path, { method, headers: await login(), body })
+}
+
+describe.each([
+  ['POST', '/new'],
+  ['PUT', '/api/posts/1'],
+])('%s %s', (method, path) => {
+  test('asks for a generated image', async () => {
+    const res = await savePost(method, path)
+    expect(await res.json()).toEqual({
+      date: 20250101,
+      ogPost: { title: 't', date: 20250101 },
+    })
+  })
+
+  test('keeps the image out of the database', async () => {
+    const line = 'image: https://example.com/a.png'
+    const res = await savePost(method, path, line)
+    expect(await res.json()).toEqual({ date: 20250101, ogPost: null })
+    expect(save).toHaveBeenCalledOnce()
+    // There is no such column. The image is read from the content
+    expect(save.mock.calls[0]?.[0]).not.toHaveProperty('image')
+  })
 })
 
 describe('OGP images', () => {

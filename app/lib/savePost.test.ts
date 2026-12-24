@@ -24,8 +24,12 @@ test('detects edits but ignores line ending differences', () => {
 })
 
 test('creates a post and returns its date', async () => {
-  const fetchMock = mockFetch(Response.json({ date: 20250101 }))
-  expect(await savePost('hello')).toEqual({ success: true, date: 20250101 })
+  const saved = {
+    date: 20250101,
+    ogPost: { title: 'a', date: 20250101 },
+  }
+  const fetchMock = mockFetch(Response.json(saved))
+  expect(await savePost('hello')).toEqual({ success: true, ...saved })
 
   const body = new FormData()
   body.append('content', 'hello')
@@ -33,8 +37,9 @@ test('creates a post and returns its date', async () => {
 })
 
 test('updates the post with the given id', async () => {
-  const fetchMock = mockFetch(Response.json({ date: 20250202 }))
-  expect(await savePost('hello', 7)).toEqual({ success: true, date: 20250202 })
+  const saved = { date: 20250202, ogPost: null }
+  const fetchMock = mockFetch(Response.json(saved))
+  expect(await savePost('hello', 7)).toEqual({ success: true, ...saved })
 
   const body = new FormData()
   body.append('content', 'hello')
@@ -75,9 +80,8 @@ test('reports server and network failures', async () => {
 test('warns when the post was saved but the cache was not purged', async () => {
   const alert = vi.fn()
   vi.stubGlobal('alert', alert)
-  mockFetch(
-    Response.json({ date: 20250101 }, { headers: { [PURGE_FAILED]: '1' } }),
-  )
-  expect(await savePost('hello')).toEqual({ success: true, date: 20250101 })
+  const saved = { date: 20250101, ogPost: null }
+  mockFetch(Response.json(saved, { headers: { [PURGE_FAILED]: '1' } }))
+  expect(await savePost('hello')).toEqual({ success: true, ...saved })
   expect(alert).toHaveBeenCalledOnce()
 })

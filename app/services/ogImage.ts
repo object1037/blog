@@ -1,3 +1,4 @@
+import type { OgPost } from '../lib/ogImage'
 import { getPostImage } from '../lib/postImage'
 
 const PREFIX = 'og/'
@@ -5,6 +6,19 @@ const PREFIX = 'og/'
 // Production and previews share the bucket, but not the posts
 export const ogImageKey = (rpId: string, postId: number) =>
   `${PREFIX}${rpId}/${postId}.png`
+
+/** What to draw for the post, or null if it needs no generated image */
+export const toOgPost = ({
+  title,
+  date,
+  public: isPublic,
+  image,
+}: {
+  title: string
+  date: number
+  public: boolean
+  image?: string | undefined
+}): OgPost | null => (isPublic && !image ? { title, date } : null)
 
 /** The absolute URL of the image to show in link previews of the post */
 export const resolveOgImage = async (

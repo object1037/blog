@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { listPostImages, resolveOgImage } from './ogImage'
+import { listPostImages, resolveOgImage, toOgPost } from './ogImage'
 
 const ORIGIN = 'https://blog.example.com'
 
@@ -56,5 +56,14 @@ describe('listPostImages', () => {
     ]
     const bucket = { list: async () => ({ objects }) } as unknown as R2Bucket
     expect(await listPostImages(bucket)).toEqual(['a-hash-1:2.webp'])
+  })
+})
+
+describe('toOgPost', () => {
+  it('generates images only for public posts without their own', () => {
+    const post = { title: 'a', date: 20250101, public: true }
+    expect(toOgPost(post)).toEqual({ title: 'a', date: 20250101 })
+    expect(toOgPost({ ...post, public: false })).toBeNull()
+    expect(toOgPost({ ...post, image: 'https://example.com/a.png' })).toBeNull()
   })
 })

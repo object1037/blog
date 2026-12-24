@@ -5,7 +5,7 @@ import { requireAuth } from '../../../middlewares/requireAuth'
 import { purgeCache } from '../../../services/cache'
 import { deletePost, updatePost } from '../../../services/db'
 import { parseMarkdown } from '../../../services/markdown'
-import { ogImageKey } from '../../../services/ogImage'
+import { ogImageKey, toOgPost } from '../../../services/ogImage'
 
 const paramSchema = v.object({
   id: v.pipe(v.string(), v.transform(Number), v.number()),
@@ -35,7 +35,7 @@ export const PUT = createRoute(
     }
     await purgeCache(c, 'posts')
 
-    return c.json({ date: rest.date })
+    return c.json({ date: rest.date, ogPost: toOgPost(result.frontmatter) })
   },
 )
 

@@ -6,7 +6,7 @@ import { requireAuth } from '../middlewares/requireAuth'
 import { purgeCache } from '../services/cache'
 import { createPost } from '../services/db'
 import { parseMarkdown } from '../services/markdown'
-import { listPostImages } from '../services/ogImage'
+import { listPostImages, toOgPost } from '../services/ogImage'
 
 const template = `---
 date: 
@@ -47,6 +47,6 @@ export const POST = createRoute(
     }
     await purgeCache(c, 'posts')
 
-    return c.json({ date: rest.date })
+    return c.json({ date: rest.date, ogPost: toOgPost(result.frontmatter) })
   },
 )
