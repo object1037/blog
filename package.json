@@ -40,6 +40,7 @@
     "markdown-it-container": "^4.0.0",
     "markdown-it-footnote": "^4.1.0",
     "prismjs": "^1.30.0",
+    "takumi-js": "2.23.2",
     "thumbhash": "^0.1.1",
     "valibot": "^1.6.0"
   },
