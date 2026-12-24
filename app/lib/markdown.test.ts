@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { markdownToBlocks, markdownToHtml } from './markdown'
+import { describe, expect, test } from 'vitest'
+import { markdownToBlocks, markdownToParts } from './markdown'
 
 const source = `---
 id: 1
@@ -27,6 +27,8 @@ const a = 1
 const b = 2
 \`\`\`
 
+https://example.com/card
+
 # Title
 
 [r]: https://example.com
@@ -36,7 +38,8 @@ test('blocks add up to the same HTML as the whole document', () => {
   const html = markdownToBlocks(source)
     .map((block) => block.html)
     .join('')
-  expect(html).toBe(markdownToHtml(source).html)
+  const { parts } = markdownToParts(source)
+  expect(html).toBe(parts.map((part) => part.html).join(''))
 })
 
 test('each block points at its line in the source, frontmatter included', () => {
@@ -47,6 +50,7 @@ test('each block points at its line in the source, frontmatter included', () => 
     '- a',
     '::: note warn',
     '```ts',
+    'https://example.com/card',
     '# Title',
   ])
 })
@@ -54,4 +58,52 @@ test('each block points at its line in the source, frontmatter included', () => 
 test('line numbers are the same for CRLF sources', () => {
   const lines = (s: string) => markdownToBlocks(s).map(({ line }) => line)
   expect(lines(source.replaceAll('\n', '\r\n'))).toEqual(lines(source))
+})
+
+describe('link cards', () => {
+  const cardsIn = (markdown: string) =>
+    markdownToParts(markdown).parts.flatMap(({ link }) => link ?? [])
+
+  test('a paragraph with only a URL becomes a card, split from the rest', () => {
+    const { parts } = markdownToParts('a\n\nhttps://example.com/b?c=1&d=2\n\ne')
+    expect(parts.map(({ link }) => link)).toEqual([
+      undefined,
+      {
+        url: 'https://example.com/b?c=1&d=2',
+        label: 'example.com/b?c=1&d=2',
+      },
+      undefined,
+    ])
+    expect(parts[0]?.html).toBe('<p>a</p>\n')
+    expect(parts[1]?.html).toContain('href="https://example.com/b?c=1&amp;d=2"')
+    expect(parts[2]?.html).toBe('<p>e</p>\n')
+  })
+
+  test.each([
+    'https://example.com',
+    '<https://example.com>',
+    '::: note\nhttps://example.com\n:::',
+    '::: details more\nhttps://example.com\n:::',
+  ])('%j has a card', (markdown) => {
+    expect(cardsIn(markdown)).toEqual([
+      { url: 'https://example.com', label: 'example.com' },
+    ])
+  })
+
+  test.each([
+    'see https://example.com',
+    'https://example.com https://example.org',
+    'https://example.com\nhttps://example.org',
+    '[Example](https://example.com)',
+    '[https://example.com](https://example.com)',
+    'www.example.com',
+    'contact@example.com',
+    '# https://example.com',
+    '- https://example.com',
+    '- https://example.com\n\n- b',
+    '> https://example.com',
+    '```\nhttps://example.com\n```',
+  ])('%j has no card', (markdown) => {
+    expect(cardsIn(markdown)).toEqual([])
+  })
 })

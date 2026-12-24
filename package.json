@@ -31,6 +31,7 @@
     "@types/markdown-it-container": "^4.0.1",
     "drizzle-orm": "^0.45.4",
     "drizzle-valibot": "^0.4.2",
+    "entities": "^4.5.0",
     "hono": "4.13.28",
     "honox": "^0.1.64",
     "lucide": "^1.96.0",

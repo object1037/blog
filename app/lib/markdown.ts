@@ -8,6 +8,7 @@ import * as v from 'valibot'
 import { css } from '../../styled-system/css'
 import { extractFrontmatter } from './frontmatter'
 import { imageFileNameRegex, imageFileNameSchema } from './imageFile'
+import { type CardLink, linkCardHtml } from './linkCard'
 
 const { escapeHtml } = MarkdownIt().utils
 
@@ -25,6 +26,7 @@ const createRenderer = (onCodeBlock?: () => void) => {
       level: [1, 2, 3, 4],
       tabIndex: false,
     })
+    .use(linkCard)
 
   md.renderer.rules.image = (tokens, idx, options, env, slf) => {
     const token = tokens[idx]
@@ -71,16 +73,33 @@ const createRenderer = (onCodeBlock?: () => void) => {
   return md
 }
 
-export const markdownToHtml = (markdown: string) => {
+/** A card's `html` is its skeleton, to be filled in from the page it links to */
+export type MarkdownPart = { html: string; link?: CardLink }
+
+/** Split the document around its link cards */
+export const markdownToParts = (markdown: string) => {
   let hasCodeBlock = false
   const md = createRenderer(() => {
     hasCodeBlock = true
   })
   const { content } = extractFrontmatter(markdown)
 
-  const html = md.render(content)
+  const env = {}
+  const tokens = md.parse(content, env)
+  const render = (start: number, end?: number) =>
+    md.renderer.render(tokens.slice(start, end), md.options, env)
 
-  return { html, hasCodeBlock }
+  const parts: MarkdownPart[] = []
+  let start = 0
+  tokens.forEach((token, i) => {
+    if (token.type !== 'link_card') return
+    if (start < i) parts.push({ html: render(start, i) })
+    parts.push({ html: render(i, i + 1), link: token.meta })
+    start = i + 1
+  })
+  if (start < tokens.length) parts.push({ html: render(start) })
+
+  return { parts, hasCodeBlock }
 }
 
 export type MarkdownBlock = { html: string; line: number }
@@ -108,6 +127,54 @@ export const markdownToBlocks = (markdown: string): MarkdownBlock[] => {
   })
 
   return blocks
+}
+
+/** The link of a paragraph that has nothing but a bare URL */
+const getBareLink = (inline: Token | undefined): CardLink | undefined => {
+  const [open, text, close] = inline?.children ?? []
+  if (inline?.children?.length !== 3 || close?.type !== 'link_close') return
+  // Neither [text](url), nor what is linked without a scheme
+  if (open?.info !== 'auto' || !/^<?https?:\/\//i.test(inline.content)) return
+
+  return {
+    url: open.attrGet('href') ?? '',
+    label: (text?.content ?? '')
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/$/, ''),
+  }
+}
+
+const linkCard = (md: MarkdownIt) => {
+  md.core.ruler.push('link_card', (state) => {
+    const tokens: Token[] = []
+    // Lists and quotes keep their links as text
+    let excluded = 0
+    for (let i = 0; i < state.tokens.length; i++) {
+      const token = state.tokens[i]
+      if (!token) continue
+      if (/^(blockquote|bullet_list|ordered_list)_/.test(token.type)) {
+        excluded += token.nesting
+      }
+      const link =
+        token.type === 'paragraph_open' && excluded === 0
+          ? getBareLink(state.tokens[i + 1])
+          : undefined
+      if (!link) {
+        tokens.push(token)
+        continue
+      }
+      const card = new state.Token('link_card', '', 0)
+      card.block = true
+      card.map = token.map
+      card.level = token.level
+      card.meta = link
+      tokens.push(card)
+      i += 2 // The rest of the paragraph
+    }
+    state.tokens = tokens
+  })
+
+  md.renderer.rules.link_card = (tokens, idx) => linkCardHtml(tokens[idx]?.meta)
 }
 
 const detailsPattern = /^details\s+(.*)$/
