@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildInput, readText, toSelectableModels } from './aiModels'
+import { buildMessages } from './suggestion'
 
 type Properties = Record<string, unknown>
 
@@ -41,7 +42,7 @@ describe('toSelectableModels', () => {
         released: '2026-04-02',
         retires: '2026-12-28',
         reasoning: true,
-        dailyUses: 541,
+        dailyUses: 948,
       },
     ])
   })
@@ -95,23 +96,23 @@ describe('toSelectableModels', () => {
 })
 
 describe('buildInput', () => {
-  it('sends a plain prompt to ordinary models', () => {
-    const input = buildInput({ name: '@cf/a/b', reasoning: false }, '本文')
+  const context = { before: '前の文．', after: '後の文．' }
+
+  it('leaves enough room for a sentence, and stops at the closing tag', () => {
+    const input = buildInput({ name: '@cf/a/b', reasoning: false }, context)
     expect(input).toEqual({
-      prompt: expect.stringContaining('content:\n本文'),
-      max_tokens: 10,
+      messages: buildMessages(context),
+      max_tokens: 60,
+      temperature: 0.3,
+      stop: ['</before>', '<after>', '</after>'],
     })
   })
 
-  it('sends messages with reasoning turned off to reasoning models', () => {
-    const input = buildInput({ name: '@cf/a/b', reasoning: true }, '本文')
-    expect(input).toEqual({
-      messages: [
-        { role: 'system', content: expect.stringContaining('ブログ執筆') },
-        { role: 'user', content: '本文' },
-      ],
+  it('turns off the reasoning of reasoning models', () => {
+    const input = buildInput({ name: '@cf/a/b', reasoning: true }, context)
+    expect(input).toMatchObject({
+      messages: buildMessages(context),
       chat_template_kwargs: { enable_thinking: false },
-      max_tokens: 10,
     })
   })
 })

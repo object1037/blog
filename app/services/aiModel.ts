@@ -6,6 +6,7 @@ import {
   readText,
   toSelectableModels,
 } from '../lib/aiModels'
+import { type CursorContext, cleanSuggestion } from '../lib/suggestion'
 
 const KV_KEY = 'ai-model'
 
@@ -44,17 +45,23 @@ export const saveSelectedModel = async (
 const isUnavailable = (error: unknown) =>
   error instanceof Error && /\b(5007|5018|5028): /.test(error.message)
 
+export const isQuotaExceeded = (error: unknown) =>
+  error instanceof Error && /\b4006: /.test(error.message)
+
 export const predict = async (
   ai: ModelRunner,
   model: ModelRef,
-  content: string,
+  context: CursorContext,
 ): Promise<{ text: string; model: string }> => {
   try {
-    const output = await ai.run(model.name, buildInput(model, content))
-    return { text: readText(output), model: model.name }
+    const output = await ai.run(model.name, buildInput(model, context))
+    return {
+      text: cleanSuggestion(readText(output), context),
+      model: model.name,
+    }
   } catch (error) {
     if (model.name === DEFAULT_MODEL.name || !isUnavailable(error)) throw error
     console.error(`${model.name} is unavailable:`, error)
-    return predict(ai, DEFAULT_MODEL, content)
+    return predict(ai, DEFAULT_MODEL, context)
   }
 }
