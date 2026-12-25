@@ -11,9 +11,9 @@ test('links public posts to their page', () => {
   expect(getLinks(true)).toEqual(['/posts/20250101', '/posts/20250101/edit'])
 })
 
-test('links private posts to the editor, as they have no page', () => {
+test('links private posts to their preview, as they have no page', () => {
   expect(getLinks(false)).toEqual([
-    '/posts/20250101/edit',
+    '/posts/20250101/preview',
     '/posts/20250101/edit',
   ])
 })

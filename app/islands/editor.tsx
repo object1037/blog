@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'hono/jsx'
-import { Brain, CloudUpload } from 'lucide'
+import { Brain, CloudUpload, Eye } from 'lucide'
 import { css } from '../../styled-system/css'
 import { grid } from '../../styled-system/patterns'
+import { IconLink } from '../components/iconLink'
 import { LucideIcon } from '../components/lucideIcon'
 import { ModelPicker } from '../components/modelPicker'
 import { Preview } from '../components/preview'
@@ -295,6 +296,15 @@ export const Editor = ({
         >
           <LucideIcon icon={CloudUpload} title="Submit" />
         </button>
+        {post && (
+          <IconLink
+            href={`/posts/${post.date}/preview`}
+            target="_blank"
+            icon={Eye}
+            title="Open the saved version"
+            class={buttonStyle}
+          />
+        )}
       </div>
       {errors.length > 0 && (
         <ul role="alert" class={errorStyle}>
