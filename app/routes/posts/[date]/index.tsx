@@ -1,3 +1,4 @@
+import { accepts } from 'hono/accepts'
 import { createRoute } from 'honox/factory'
 import { PostPage } from '../../../components/postPage'
 import { getPageUrl } from '../../../lib/pageUrl'
@@ -15,6 +16,19 @@ export default createRoute(
     const post = await getPostByDate(c.env.DB, date)
     if (!post) {
       return c.notFound()
+    }
+
+    // Coding agents ask for Markdown. The cache has to keep both apart
+    c.header('Vary', 'Accept')
+    const type = accepts(c, {
+      header: 'Accept',
+      supports: ['text/html', 'text/markdown'],
+      default: 'text/html',
+    })
+    if (type === 'text/markdown') {
+      return c.body(post.content, 200, {
+        'Content-Type': 'text/markdown; charset=utf-8',
+      })
     }
 
     return c.render(

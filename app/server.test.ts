@@ -3,13 +3,16 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('hono/dev', () => ({ showRoutes: () => {} }))
 const save = vi.hoisted(() => vi.fn())
+const markdown = vi.hoisted(
+  () => '---\ndate: 20250101\ntitle: Title\npublic: true\n---\nHello',
+)
 vi.mock('./services/db', async (importOriginal) => {
   const post = {
     id: 1,
     date: 20250101,
     title: 'Title',
     description: '',
-    content: 'Hello',
+    content: markdown,
     public: true,
     tags: ['tag'],
   }
@@ -180,6 +183,45 @@ test('has a title on the error page', async () => {
 test('links a post to the ones before and after it', async () => {
   const html = await (await request('/posts/20250101')).text()
   expect(html).toContain('href="/posts/20241231"')
+})
+
+describe('Markdown of a post', () => {
+  const get = (accept: string, path = '/posts/20250101') =>
+    request(path, { headers: { Accept: accept } })
+
+  test.each([
+    ['Claude Code', 'text/markdown, text/html, */*'],
+    ['Cursor', 'text/markdown,text/html;q=0.9,*/*;q=0.5'],
+  ])('is served as it was written to %s', async (_, accept) => {
+    const res = await get(accept)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8')
+    expect(await res.text()).toBe(markdown)
+  })
+
+  test.each([
+    ['browsers', 'text/html,application/xml;q=0.9,image/webp,*/*;q=0.8'],
+    ['clients without a preference', '*/*'],
+    ['clients that prefer HTML', 'text/html, text/markdown;q=0.5'],
+  ])('is not served to %s', async (_, accept) => {
+    const res = await get(accept)
+    expect(res.headers.get('Content-Type')).toContain('text/html')
+  })
+
+  test.each(['text/html', 'text/markdown'])(
+    'is cached apart from the page (%s)',
+    async (accept) => {
+      const { headers } = await get(accept)
+      expect(headers.get('Vary')).toBe('Accept')
+      expect(headers.get('Cache-Tag')).toBe('posts')
+    },
+  )
+
+  test('does not exist for a private post', async () => {
+    const res = await get('text/markdown', '/posts/20250102')
+    expect(res.status).toBe(404)
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+  })
 })
 
 describe('preview of a private post', () => {
