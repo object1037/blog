@@ -67,6 +67,8 @@ const bucket = {
   delete: vi.fn(async () => {}),
 }
 
+const runModel = vi.fn(async () => ({ response: '続き．' }))
+
 const request = async (path: string, init: RequestInit = {}) => {
   const { default: app } = await import('./server')
   const env = {
@@ -74,6 +76,7 @@ const request = async (path: string, init: RequestInit = {}) => {
     RP_ID: 'localhost',
     KV: { get: async () => '' },
     BUCKET: bucket,
+    AI: { run: runModel },
   }
   return app.request(path, init, env, {
     cache: { purge },
@@ -440,5 +443,34 @@ describe('OGP images', () => {
       expect((await request(path, { method: 'DELETE' })).status).toBe(302)
       expect(bucket.list).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('AI suggestions', () => {
+  const askForSuggestion = async () =>
+    request('/api/get-prediction', {
+      method: 'POST',
+      headers: { ...(await login()), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ before: '前の文．', after: '後の文．' }),
+    })
+
+  test('continue the text at the cursor', async () => {
+    const res = await askForSuggestion()
+    expect(await res.json()).toEqual({
+      response: '続き．',
+      unavailableModel: null,
+    })
+    expect(JSON.stringify(runModel.mock.calls[0])).toContain(
+      '<after>後の文．</after>',
+    )
+  })
+
+  test('tell when the daily allocation is used up', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    runModel.mockRejectedValueOnce(new Error('4006: used up'))
+    expect((await askForSuggestion()).status).toBe(429)
+    runModel.mockRejectedValueOnce(new Error('3040: no capacity'))
+    expect((await askForSuggestion()).status).toBe(500)
+    log.mockRestore()
   })
 })

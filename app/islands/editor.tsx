@@ -15,6 +15,7 @@ import { renderOgImage } from '../lib/ogImage.client'
 import { createPredictor } from '../lib/predictor'
 import { hasUnsavedChanges, savePost } from '../lib/savePost'
 import { createScrollSync } from '../lib/scrollSync.client'
+import type { CursorContext } from '../lib/suggestion'
 import { uploadOgImages } from '../lib/uploadOgImages'
 
 const handleKeydown = (
@@ -82,6 +83,7 @@ export const Editor = ({
   const [isComposing, setIsComposing] = useState(false)
   const [predictionEnabled, setPredictionEnabled] = useState(true)
   const [unavailableModel, setUnavailableModel] = useState<string | null>(null)
+  const [predictionError, setPredictionError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
@@ -157,8 +159,12 @@ export const Editor = ({
 
   useEffect(() => {
     if (!isComposing && textareaRef.current && predictionEnabled) {
-      const contentBeforeCursor = content.slice(0, cursorPos)
-      const timeoutId = setTimeout(() => predict(contentBeforeCursor), 500)
+      const cursor = cursorPos ?? content.length
+      const context = {
+        before: content.slice(0, cursor),
+        after: content.slice(cursor),
+      }
+      const timeoutId = setTimeout(() => predict(context), 500)
       return () => {
         clearTimeout(timeoutId)
         predictor.cancel()
@@ -174,15 +180,20 @@ export const Editor = ({
     target.style.height = `${target.scrollHeight}px`
   }
 
-  const predict = async (content: string) => {
+  const predict = async (context: CursorContext) => {
     // The cursor has moved since the last edit
-    if (textareaRef.current?.selectionStart !== content.length) return
-    if (content === loadedContentRef.current) {
+    if (textareaRef.current?.selectionStart !== context.before.length) return
+    if (context.before === loadedContentRef.current) {
       setPrediction('')
       return
     }
-    const result = await predictor.predict(content)
+    const result = await predictor.predict(context)
     if (!result) return
+    if ('error' in result) {
+      setPredictionError(result.error)
+      return
+    }
+    setPredictionError('')
     setUnavailableModel(result.unavailableModel)
     setPrediction(result.text)
   }
@@ -344,7 +355,11 @@ export const Editor = ({
       <div class={toolbarStyle}>
         <ModelPicker
           unavailableModel={unavailableModel}
-          onChange={() => setUnavailableModel(null)}
+          predictionError={predictionError}
+          onChange={() => {
+            setUnavailableModel(null)
+            setPredictionError('')
+          }}
         />
         <button
           type="button"

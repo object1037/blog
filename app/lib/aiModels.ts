@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { buildMessages, type CursorContext } from './suggestion'
 
 export type ModelRef = { name: string; reasoning: boolean }
 
@@ -14,13 +15,7 @@ export const DEFAULT_MODEL: ModelRef = {
   reasoning: true,
 }
 
-const MAX_TOKENS = 10
-
-const SYSTEM_PROMPT = `あなたはブログ執筆を支援するアシスタントです．
-Markdownで書かれた本文が与えられるので，文体やトーンを考慮して適切な続きの文章を生成してください．
-要約などではなく，ユーザーが書いているような文章の続きのみを生成してください．
-文章はMarkdown形式で出力してください．
-`
+const MAX_TOKENS = 60
 
 // Listed as ordinary text generation models, but one classifies content and
 // the other refuses to run until its license is accepted.
@@ -31,7 +26,8 @@ const UNSUITABLE_MODELS = [
 
 // https://developers.cloudflare.com/workers-ai/platform/pricing/
 const FREE_DAILY_USD = (10_000 / 1_000) * 0.011
-const TYPICAL_INPUT_TOKENS = 2_000
+const TYPICAL_INPUT_TOKENS = 1_100
+const TYPICAL_OUTPUT_TOKENS = 20
 
 const entrySchema = v.object({
   name: v.string(),
@@ -70,7 +66,8 @@ const toSelectableModel = (entry: unknown): SelectableModel | undefined => {
   if (inputPrice === undefined || outputPrice === undefined) return undefined
 
   const usdPerUse =
-    (inputPrice * TYPICAL_INPUT_TOKENS + outputPrice * MAX_TOKENS) / 1_000_000
+    (inputPrice * TYPICAL_INPUT_TOKENS + outputPrice * TYPICAL_OUTPUT_TOKENS) /
+    1_000_000
   const retires = property.get('planned_deprecation_date')
 
   return {
@@ -88,22 +85,18 @@ export const toSelectableModels = (entries: unknown[]): SelectableModel[] =>
     .filter((model) => model !== undefined)
     .sort((a, b) => b.released.localeCompare(a.released))
 
-// Reasoning models leak their thoughts when given a plain prompt, and spend all
-// of the output tokens on thinking unless it is turned off.
-export const buildInput = ({ reasoning }: ModelRef, content: string) =>
-  reasoning
-    ? {
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content },
-        ],
-        chat_template_kwargs: { enable_thinking: false },
-        max_tokens: MAX_TOKENS,
-      }
-    : {
-        prompt: `${SYSTEM_PROMPT}\n\ncontent:\n${content}`,
-        max_tokens: MAX_TOKENS,
-      }
+// Reasoning models spend all of the output tokens on thinking unless it is
+// turned off
+export const buildInput = (
+  { reasoning }: ModelRef,
+  context: CursorContext,
+) => ({
+  messages: buildMessages(context),
+  max_tokens: MAX_TOKENS,
+  temperature: 0.3,
+  stop: ['</before>', '<after>', '</after>'],
+  ...(reasoning && { chat_template_kwargs: { enable_thinking: false } }),
+})
 
 // Numeric text can come back as a number
 const textSchema = v.pipe(

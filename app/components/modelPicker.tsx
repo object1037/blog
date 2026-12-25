@@ -37,9 +37,11 @@ const optionLabel = ({ name, released, retires, dailyUses }: SelectableModel) =>
 
 export const ModelPicker = ({
   unavailableModel,
+  predictionError,
   onChange,
 }: {
   unavailableModel: string | null
+  predictionError: string
   onChange: () => void
 }) => {
   const [models, setModels] = useState<SelectableModel[]>([])
@@ -120,6 +122,7 @@ export const ModelPicker = ({
   const isListed = models.some((model) => model.name === selected)
   const notice =
     error ||
+    predictionError ||
     (unavailableModel &&
       `${shortName(unavailableModel)} is unavailable. Using the default model`)
   // Shown in the closed picker instead of a model, but not offered as a choice
