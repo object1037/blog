@@ -5,7 +5,9 @@ import { grid } from '../../styled-system/patterns'
 import { IconLink } from '../components/iconLink'
 import { LucideIcon } from '../components/lucideIcon'
 import { ModelPicker } from '../components/modelPicker'
+import { Notice } from '../components/notice'
 import { Preview } from '../components/preview'
+import { clearDraft, type Draft, loadDraft, storeDraft } from '../lib/draft'
 import { highlight, initHighlighter } from '../lib/highlight.client'
 import { guardLeave } from '../lib/leaveGuard.client'
 import { markdownToBlocks } from '../lib/markdown'
@@ -68,6 +70,11 @@ export const Editor = ({
   const previewPaneRef = useRef<HTMLDivElement>(null)
   const scrollSyncRef = useRef<ReturnType<typeof createScrollSync>>(null)
   const savedContentRef = useRef(initialValue)
+  // Suggestions start with the first edit
+  const loadedContentRef = useRef(initialValue)
+  // What the draft in this browser contains, and what it is based on
+  const draftContentRef = useRef(initialValue)
+  const draftBaseRef = useRef(initialValue)
   const predictor = useMemo(createPredictor, [])
   const [content, setContent] = useState(initialValue)
   const [cursorPos, setCursorPos] = useState<number | undefined>(undefined)
@@ -78,11 +85,41 @@ export const Editor = ({
   const [isSaving, setIsSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
+  const [restored, setRestored] = useState<Draft | null>(null)
+  const [autosaveFailed, setAutosaveFailed] = useState(false)
   const blocks = useMemo(() => markdownToBlocks(content), [content])
 
   useEffect(() => {
+    const draft = loadDraft(post?.id, initialValue)
+    if (!draft) return
+    loadedContentRef.current = draft.content
+    draftContentRef.current = draft.content
+    draftBaseRef.current = draft.base
+    setContent(draft.content)
+    setRestored(draft)
+  }, [])
+
+  useEffect(() => {
+    if (content === draftContentRef.current) return
+    const timeoutId = setTimeout(() => {
+      const isStored = storeDraft(
+        post?.id,
+        content,
+        savedContentRef.current ?? '',
+        draftBaseRef.current ?? '',
+      )
+      if (isStored) draftContentRef.current = content
+      setAutosaveFailed(!isStored)
+    }, 500)
+    return () => clearTimeout(timeoutId)
+  }, [content])
+
+  // Also after restoring or discarding a draft. Layout effects are too early, as
+  // the first ones run before the island is in the document
+  useEffect(() => updateTextareaHeight(), [content])
+
+  useEffect(() => {
     initHighlighter()
-    updateTextareaHeight()
 
     const editorPane = editorPaneRef.current
     const source = codeBlockRef.current
@@ -140,7 +177,7 @@ export const Editor = ({
   const predict = async (content: string) => {
     // The cursor has moved since the last edit
     if (textareaRef.current?.selectionStart !== content.length) return
-    if (content === initialValue) {
+    if (content === loadedContentRef.current) {
       setPrediction('')
       return
     }
@@ -196,6 +233,7 @@ export const Editor = ({
     pointerEvents: 'none',
   })
   const editorStyle = css(editorCommonStyle, {
+    minH: 'full',
     bg: 'transparent',
     color: 'transparent',
     caretColor: { base: 'black', _osDark: 'white' },
@@ -238,6 +276,33 @@ export const Editor = ({
   })
   const errorStyle = css({ pl: '8', mb: '4', color: 'red.700' })
 
+  const noticeStyle = css({
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '4',
+  })
+  const discardBStyle = css({
+    flexShrink: '0',
+    cursor: 'pointer',
+    textDecoration: 'underline',
+  })
+
+  const forgetDraft = (saved: string) => {
+    clearDraft(post?.id)
+    draftContentRef.current = saved
+    draftBaseRef.current = saved
+    setRestored(null)
+  }
+
+  const discardDraft = () => {
+    if (!window.confirm('Discard all unsaved changes?')) return
+    const saved = savedContentRef.current ?? ''
+    loadedContentRef.current = saved
+    setContent(saved)
+    forgetDraft(saved)
+  }
+
   const submitHandler = async (e: SubmitEvent) => {
     e.preventDefault()
     if (isSaving || !window.confirm('Are you sure you want to submit?')) {
@@ -254,6 +319,7 @@ export const Editor = ({
     }
 
     savedContentRef.current = content
+    forgetDraft(content)
     if (result.ogPost) {
       const failed = await uploadOgImages([result.ogPost], renderOgImage)
       if (failed.length > 0) {
@@ -304,6 +370,33 @@ export const Editor = ({
             title="Open the saved version"
             class={buttonStyle}
           />
+        )}
+        {autosaveFailed && (
+          <span role="alert" class={css({ color: 'red.700' })}>
+            Changes are not backed up in this browser
+          </span>
+        )}
+      </div>
+      {/* Always there, as another <div> would take the place of the panes */}
+      <div role="status">
+        {restored && (
+          <Notice type="info">
+            <p class={noticeStyle}>
+              <span>
+                Restored unsaved changes from{' '}
+                {new Date(restored.storedAt).toLocaleString('ja-JP')}.
+                {restored.isOutdated &&
+                  ' The post has been saved elsewhere since then. Submitting will overwrite that version.'}
+              </span>
+              <button
+                type="button"
+                class={discardBStyle}
+                onClick={discardDraft}
+              >
+                Discard
+              </button>
+            </p>
+          </Notice>
         )}
       </div>
       {errors.length > 0 && (

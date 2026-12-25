@@ -1,6 +1,7 @@
 import { Trash } from 'lucide'
 import { css } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
+import { clearDraft } from '../lib/draft'
 import { releaseLeaveGuard } from '../lib/leaveGuard.client'
 import { warnIfNotPurged } from '../lib/purgeWarning'
 import { alertFailure, send } from '../lib/send'
@@ -16,6 +17,7 @@ export const DeletePostButton = ({ id }: { id: number }) => {
       }
       // Do not ask about unsaved changes of the deleted post
       releaseLeaveGuard()
+      clearDraft(id)
       window.location.replace('/dashboard')
     }
   }
