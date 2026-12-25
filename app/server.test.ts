@@ -28,9 +28,27 @@ vi.mock('./services/db', async (importOriginal) => {
     getPostsWithTag: async () => [post],
     getTags: async () => [{ name: 'tag', count: 1 }],
     deletePost: async () => {},
-    // Private posts are not found either
-    getPostByDate: async (_db: unknown, date: number) =>
-      date === post.date ? post : undefined,
+    getAdjacentPosts: async () => ({
+      older: { date: 20241231, title: 'Older' },
+      newer: undefined,
+    }),
+    getPostByDate: async (
+      _db: unknown,
+      date: number,
+      allowPrivate?: boolean,
+    ) => {
+      if (date === post.date) return post
+      if (date !== 20250102 || !allowPrivate) return undefined
+      return {
+        ...post,
+        date,
+        title: 'Draft',
+        content:
+          '---\ndate: 20250102\ntitle: Draft\ndescription: d\ntags: [wip]\npublic: false\n---\nHello',
+        // Only public posts have their tags in the database
+        tags: [],
+      }
+    },
   }
 })
 
@@ -154,6 +172,52 @@ test('has a title on the error page', async () => {
   expect(html).toContain('<title>500 Internal Server Error |')
   expect(html).toMatch(/<h1[^>]*>500 Internal Server Error<\/h1>/)
   log.mockRestore()
+})
+
+test('links a post to the ones before and after it', async () => {
+  const html = await (await request('/posts/20250101')).text()
+  expect(html).toContain('href="/posts/20241231"')
+})
+
+describe('preview of a private post', () => {
+  const path = '/posts/20250102/preview'
+
+  test('needs a login', async () => {
+    const res = await request(path)
+    expect(res.status).toBe(302)
+    expect(res.headers.get('Location')).toBe(
+      `/login?nextPath=${encodeURIComponent(path)}`,
+    )
+    expect((await request('/posts/20250102')).status).toBe(404)
+  })
+
+  test('shows the page as it will be, but is never cached', async () => {
+    const res = await request(path, { headers: await login() })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(res.headers.get('Cloudflare-CDN-Cache-Control')).toBeNull()
+    expect(res.headers.get('Cache-Tag')).toBeNull()
+
+    const html = await res.text()
+    expect(html).toContain('Hello')
+    expect(html).toContain('href="/tags/wip"')
+    expect(html).toContain('href="/posts/20250102/edit"')
+    expect(html).toContain(
+      'rel="canonical" href="http://localhost/posts/20250102"',
+    )
+  })
+
+  test('leads to the real page once there is one', async () => {
+    const init = { headers: await login() }
+    const res = await request('/posts/20250101/preview', init)
+    expect(res.status).toBe(302)
+    expect(res.headers.get('Location')).toBe('/posts/20250101')
+  })
+
+  test('does not exist without a post', async () => {
+    const init = { headers: await login() }
+    expect((await request('/posts/20250103/preview', init)).status).toBe(404)
+  })
 })
 
 describe('images', () => {

@@ -79,7 +79,10 @@ export const PostCard = ({
       )}
     >
       {/* Private posts have no page */}
-      <a href={post.public === false ? editUrl : postUrl} class={linkStyle}>
+      <a
+        href={post.public === false ? `${postUrl}/preview` : postUrl}
+        class={linkStyle}
+      >
         <div>
           <h2 class={titleStyle}>{post.title}</h2>
           <p>{post.description}</p>
