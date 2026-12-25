@@ -95,6 +95,64 @@ test.each(['/', '/?cursor=20250102', '/tags', '/tags/tag', '/posts/20250101'])(
   },
 )
 
+test.each([
+  ['/posts/20250101?utm_source=x', '/posts/20250101'],
+  ['/tags/tag?utm_source=x', '/tags/tag'],
+  ['/?utm_source=x', '/'],
+  // Each page of the list has its own posts
+  ['/?cursor=20250102&utm_source=x', '/?cursor=20250102'],
+])('%s names %s as its URL', async (path, url) => {
+  const html = await (await request(path)).text()
+  expect(html).toContain(`rel="canonical" href="http://localhost${url}"`)
+  expect(html).not.toContain('utm_source')
+})
+
+test.each(['C#', 'CI/CD', '100%', '日本語'])(
+  'finds the posts tagged %s',
+  async (tag) => {
+    const res = await request(`/tags/${encodeURIComponent(tag)}`)
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain(`<title>Tag: ${tag} |`)
+  },
+)
+
+test.each([
+  '/missing',
+  '/posts/20250102',
+  '/posts/abc',
+  '/posts/abc/og.png',
+  '/images/abc.webp',
+])('%s shows the 404 page', async (path) => {
+  const res = await request(path)
+  expect(res.status).toBe(404)
+  const html = await res.text()
+  expect(html).toContain('<title>404 Not Found |')
+  expect(html).toMatch(/<h1[^>]*>404 Not Found<\/h1>/)
+})
+
+test('shows the 404 page when editing a post without a valid date', async () => {
+  const res = await request('/posts/abc/edit', { headers: await login() })
+  expect(res.status).toBe(404)
+  expect(res.headers.get('Content-Type')).toContain('text/html')
+})
+
+test('goes back to the first page when the cursor is not a number', async () => {
+  const res = await request('/?cursor=abc')
+  expect(res.status).toBe(302)
+  expect(res.headers.get('Location')).toBe('/')
+})
+
+test('has a title on the error page', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  bucket.list.mockRejectedValueOnce(new Error('unavailable'))
+  const res = await request('/images', { headers: await login() })
+  expect(res.status).toBe(500)
+  const html = await res.text()
+  expect(html).toContain('<title>500 Internal Server Error |')
+  expect(html).toMatch(/<h1[^>]*>500 Internal Server Error<\/h1>/)
+  log.mockRestore()
+})
+
 describe('images', () => {
   // Spaces, commas and Japanese are not allowed in tags
   const url = `/images/${encodeURIComponent('図 1,a-hash-1:2.webp')}`

@@ -1,4 +1,7 @@
 import type { ErrorHandler } from 'hono'
+import { Meta } from '../components/meta'
+
+const heading = '500 Internal Server Error'
 
 const handler: ErrorHandler = (e, c) => {
   if ('getResponse' in e) {
@@ -6,7 +9,7 @@ const handler: ErrorHandler = (e, c) => {
   }
   console.error(e.message)
   c.status(500)
-  return c.render('Internal Server Error')
+  return c.render(<Meta title={heading} />, { heading })
 }
 
 export default handler

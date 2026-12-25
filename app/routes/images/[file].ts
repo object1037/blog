@@ -70,6 +70,7 @@ export default createRoute(
     v.object({
       file: imageFileNameSchema,
     }),
+    (result, c) => (result.success ? undefined : c.notFound()),
   ),
   cacheable({
     tag: (c) => imageTag(c.req.param('file') ?? ''),

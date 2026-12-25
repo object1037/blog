@@ -1,6 +1,7 @@
 import { createRoute } from 'honox/factory'
 import { Meta } from '../../components/meta'
 import { PostList } from '../../components/postList'
+import { getPageUrl } from '../../lib/pageUrl'
 import { cacheable } from '../../middlewares/cache'
 import { getPostsWithTag } from '../../services/db'
 
@@ -22,7 +23,7 @@ export default createRoute(
         <Meta
           title={`Tag: ${tag}`}
           description={`"${tag}"に関する記事一覧`}
-          url={c.req.url}
+          url={getPageUrl(c.req.url)}
         />
         <PostList posts={postsWithTag} />
       </>,

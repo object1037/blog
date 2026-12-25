@@ -148,3 +148,12 @@ describe('footnotes', () => {
     expect(blocks.map(({ line }) => line)).toEqual([0, 5, undefined])
   })
 })
+
+test.each(['https://example.com/a.png', '/images/a-hash-1:2.webp'])(
+  'keeps quotes in the texts of the image %s',
+  (src) => {
+    const [part] = markdownToParts(`![a "b" <c>](${src} 'd "e"')`).parts
+    expect(part?.html).toContain('alt="a &quot;b&quot; &lt;c&gt;"')
+    expect(part?.html).toContain('title="d &quot;e&quot;"')
+  },
+)

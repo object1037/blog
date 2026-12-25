@@ -41,12 +41,14 @@ const createRenderer = (onCodeBlock?: () => void) => {
     if (!token) return ''
 
     const src = token?.attrGet('src') || ''
-    const title = token?.attrGet('title') || ''
-    const alt = slf.renderInlineAsText(token.children ?? [], options, env)
+    const title = escapeHtml(token?.attrGet('title') || '')
+    const alt = escapeHtml(
+      slf.renderInlineAsText(token.children ?? [], options, env),
+    )
 
     const result = v.safeParse(imageFileNameSchema, src)
     if (!result.success) {
-      return `<img src="${src}" alt="${alt}" title="${title}" loading="lazy" decoding="async" />`
+      return `<img src="${escapeHtml(src)}" alt="${alt}" title="${title}" loading="lazy" decoding="async" />`
     }
     const [_fileName, _imageName, hash, width, height] =
       imageFileNameRegex.exec(result.output) ?? []
@@ -74,7 +76,7 @@ const createRenderer = (onCodeBlock?: () => void) => {
     })
 
     return `<div class="picture ${wrapperStyle}" style="background-image: url(${placeholderUrl})">
-  <img onload="this.classList.remove('${css({ opacity: 0 })}')" class="${imageStyle}" src="${src}" alt="${alt}" title="${title}" width="${width}" height="${height}" loading="lazy" decoding="async" />
+  <img onload="this.classList.remove('${css({ opacity: 0 })}')" class="${imageStyle}" src="${escapeHtml(src)}" alt="${alt}" title="${title}" width="${width}" height="${height}" loading="lazy" decoding="async" />
 </div>`
   }
 
