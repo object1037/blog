@@ -1,5 +1,4 @@
-import MarkdownIt from 'markdown-it'
-import type { Token } from 'markdown-it/index.js'
+import createMarkdownIt, { type MarkdownIt, type Token } from 'markdown-it'
 import anchor from 'markdown-it-anchor'
 import type { ContainerOpts } from 'markdown-it-container'
 import container from 'markdown-it-container'
@@ -11,10 +10,10 @@ import { extractFrontmatter } from './frontmatter'
 import { imageFileNameRegex, imageFileNameSchema } from './imageFile'
 import { type CardLink, linkCardHtml } from './linkCard'
 
-const { escapeHtml } = MarkdownIt().utils
+const { escapeHtml } = createMarkdownIt().utils
 
 const createRenderer = (onCodeBlock?: () => void) => {
-  const md = MarkdownIt({
+  const md = createMarkdownIt({
     highlight() {
       onCodeBlock?.()
       return ''
@@ -34,14 +33,14 @@ const createRenderer = (onCodeBlock?: () => void) => {
     '<section class="footnotes" aria-label="Footnotes">\n<ol>\n'
   // The default numbers repeated references as [1:1]
   md.renderer.rules.footnote_caption = (tokens, idx) =>
-    `[${tokens[idx]?.meta.id + 1}]`
+    `[${Number(tokens[idx]?.meta?.id) + 1}]`
 
   md.renderer.rules.image = (tokens, idx, options, env, slf) => {
     const token = tokens[idx]
     if (!token) return ''
 
-    const src = token?.attrGet('src') || ''
-    const title = escapeHtml(token?.attrGet('title') || '')
+    const src = String(token.attrGet('src') ?? '')
+    const title = escapeHtml(String(token.attrGet('title') ?? ''))
     const alt = escapeHtml(
       slf.renderInlineAsText(token.children ?? [], options, env),
     )
@@ -104,7 +103,7 @@ export const markdownToParts = (markdown: string) => {
   tokens.forEach((token, i) => {
     if (token.type !== 'link_card') return
     if (start < i) parts.push({ html: render(start, i) })
-    parts.push({ html: render(i, i + 1), link: token.meta })
+    parts.push({ html: render(i, i + 1), link: getCardLink(token) })
     start = i + 1
   })
   if (start < tokens.length) parts.push({ html: render(start) })
@@ -141,6 +140,9 @@ export const markdownToBlocks = (markdown: string): MarkdownBlock[] => {
   return blocks
 }
 
+/** What the `linkCard` plugin has put in its tokens */
+const getCardLink = (token: Token) => token.meta as CardLink
+
 /** The link of a paragraph that has nothing but a bare URL */
 const getBareLink = (inline: Token | undefined): CardLink | undefined => {
   const [open, text, close] = inline?.children ?? []
@@ -149,7 +151,7 @@ const getBareLink = (inline: Token | undefined): CardLink | undefined => {
   if (open?.info !== 'auto' || !/^<?https?:\/\//i.test(inline.content)) return
 
   return {
-    url: open.attrGet('href') ?? '',
+    url: String(open.attrGet('href') ?? ''),
     label: (text?.content ?? '')
       .replace(/^https?:\/\//i, '')
       .replace(/\/$/, ''),
@@ -190,7 +192,10 @@ const linkCard = (md: MarkdownIt) => {
     state.tokens = tokens
   })
 
-  md.renderer.rules.link_card = (tokens, idx) => linkCardHtml(tokens[idx]?.meta)
+  md.renderer.rules.link_card = (tokens, idx) => {
+    const token = tokens[idx]
+    return token ? linkCardHtml(getCardLink(token)) : ''
+  }
 }
 
 const detailsPattern = /^details\s+(.*)$/

@@ -157,3 +157,17 @@ test.each(['https://example.com/a.png', '/images/a-hash-1:2.webp'])(
     expect(part?.html).toContain('title="d &quot;e&quot;"')
   },
 )
+
+test('ends URLs at Japanese punctuation', () => {
+  const [part] = markdownToParts(
+    'これ（https://example.com/a）と「https://example.com/b」。',
+  ).parts
+  expect(part?.html).toBe(
+    '<p>これ（<a href="https://example.com/a">https://example.com/a</a>）と「<a href="https://example.com/b">https://example.com/b</a>」。</p>\n',
+  )
+})
+
+test('does not take file names for links', () => {
+  const [part] = markdownToParts('README.md と main.py').parts
+  expect(part?.html).toBe('<p>README.md と main.py</p>\n')
+})
