@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'hono/jsx'
 import { Brain, CloudUpload } from 'lucide'
-import * as v from 'valibot'
 import { css } from '../../styled-system/css'
 import { grid } from '../../styled-system/patterns'
 import { LucideIcon } from '../components/lucideIcon'
@@ -10,6 +9,7 @@ import { highlight, initHighlighter } from '../lib/highlight.client'
 import { guardLeave } from '../lib/leaveGuard.client'
 import { markdownToBlocks } from '../lib/markdown'
 import { renderOgImage } from '../lib/ogImage.client'
+import { createPredictor } from '../lib/predictor'
 import { hasUnsavedChanges, savePost } from '../lib/savePost'
 import { createScrollSync } from '../lib/scrollSync.client'
 import { uploadOgImages } from '../lib/uploadOgImages'
@@ -22,7 +22,7 @@ const handleKeydown = (
 ) => {
   if (e.code === 'Tab' && !isComposing) {
     const insertText = prediction || '  '
-    document.execCommand('insertHTML', false, insertText)
+    document.execCommand('insertText', false, insertText)
     if (prediction) {
       setPrediction('')
     }
@@ -67,6 +67,7 @@ export const Editor = ({
   const previewPaneRef = useRef<HTMLDivElement>(null)
   const scrollSyncRef = useRef<ReturnType<typeof createScrollSync>>(null)
   const savedContentRef = useRef(initialValue)
+  const predictor = useMemo(createPredictor, [])
   const [content, setContent] = useState(initialValue)
   const [cursorPos, setCursorPos] = useState<number | undefined>(undefined)
   const [prediction, setPrediction] = useState<string>('')
@@ -120,10 +121,13 @@ export const Editor = ({
     if (!isComposing && textareaRef.current && predictionEnabled) {
       const contentBeforeCursor = content.slice(0, cursorPos)
       const timeoutId = setTimeout(() => predict(contentBeforeCursor), 500)
-      return () => clearTimeout(timeoutId)
+      return () => {
+        clearTimeout(timeoutId)
+        predictor.cancel()
+      }
     }
     return
-  }, [content, isComposing, cursorPos])
+  }, [content, isComposing, cursorPos, predictionEnabled])
 
   const updateTextareaHeight = () => {
     const target = textareaRef.current
@@ -133,34 +137,16 @@ export const Editor = ({
   }
 
   const predict = async (content: string) => {
-    if (content !== initialValue) {
-      try {
-        const predictResult = await fetch('/api/get-prediction', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ content }),
-        })
-
-        const { response, unavailableModel } = v.parse(
-          v.object({
-            response: v.string(),
-            unavailableModel: v.nullable(v.string()),
-          }),
-          await predictResult.json(),
-        )
-        setUnavailableModel(unavailableModel)
-
-        const replaced = response.replaceAll('\n', ' ').trim()
-        setPrediction(replaced)
-      } catch (e) {
-        console.error(e)
-        setPrediction('')
-      }
-    } else {
+    // The cursor has moved since the last edit
+    if (textareaRef.current?.selectionStart !== content.length) return
+    if (content === initialValue) {
       setPrediction('')
+      return
     }
+    const result = await predictor.predict(content)
+    if (!result) return
+    setUnavailableModel(result.unavailableModel)
+    setPrediction(result.text)
   }
 
   const toolbarStyle = css({
@@ -345,7 +331,11 @@ export const Editor = ({
               }
               onCompositionStart={() => setIsComposing(true)}
               onCompositionEnd={() => setIsComposing(false)}
-              onSelectionChange={() => setPrediction('')}
+              onSelectionChange={() => {
+                // Suggestions belong to where the cursor was
+                predictor.cancel()
+                setPrediction('')
+              }}
               class={editorStyle}
             />
           </div>
