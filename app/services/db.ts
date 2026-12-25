@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, lt } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, inArray, lt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import * as v from 'valibot'
 import { parseYaml } from '../lib/frontmatter'
@@ -14,6 +14,7 @@ export type Posts = Array<
     public?: boolean
   }
 >
+export type AdjacentPosts = Awaited<ReturnType<typeof getAdjacentPosts>>
 export type Tags = NonNullable<Awaited<ReturnType<typeof getTags>>>
 export type FrontMatter = Omit<Post, 'id' | 'content'> & {
   public: boolean
@@ -128,6 +129,31 @@ export const getPublicPosts = async (
     .orderBy(desc(posts.date))
 
   return results
+}
+
+/** The public posts right before and after the date */
+export const getAdjacentPosts = async (
+  db_binding: D1Database,
+  date: number,
+) => {
+  const db = drizzle(db_binding)
+  const columns = { date: posts.date, title: posts.title }
+  const [[older], [newer]] = await db.batch([
+    db
+      .select(columns)
+      .from(posts)
+      .where(and(eq(posts.public, true), lt(posts.date, date)))
+      .orderBy(desc(posts.date))
+      .limit(1),
+    db
+      .select(columns)
+      .from(posts)
+      .where(and(eq(posts.public, true), gt(posts.date, date)))
+      .orderBy(asc(posts.date))
+      .limit(1),
+  ])
+
+  return { older, newer }
 }
 
 export const getAllPosts = async (db_binding: D1Database) => {

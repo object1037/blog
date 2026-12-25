@@ -29,7 +29,7 @@ export const Share = ({ title, url }: { title: string; url: string }) => {
     gap: '2',
     alignItems: 'center',
     py: '2',
-    my: '6',
+    mt: '6',
     color: 'neutral.700',
     borderTopWidth: '1px',
     borderColor: 'neutral.200',

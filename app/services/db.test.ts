@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   createPost,
   deletePost,
+  getAdjacentPosts,
   getAllPosts,
   getOgPosts,
   getPostByDate,
@@ -202,6 +203,30 @@ describe('saving posts', () => {
       { id: await idOf(20250104), title: 'b', date: 20250104 },
       { id: await idOf(20250101), title: 'a', date: 20250101 },
     ])
+  })
+
+  it('finds the public posts before and after a date', async () => {
+    await createPost(db, post(20250101, 'oldest'), [])
+    await createPost(db, post(20250505, 'newest'), [])
+    await createPost(db, post(20250202, 'older'), [])
+    await createPost(db, post(20250303, 'private', false), [])
+    await createPost(db, post(20250404, 'newer'), [])
+    const older = { date: 20250202, title: 'older' }
+    const newer = { date: 20250404, title: 'newer' }
+
+    expect(await getAdjacentPosts(db, 20250303)).toEqual({ older, newer })
+    expect(await getAdjacentPosts(db, 20250202)).toEqual({
+      older: { date: 20250101, title: 'oldest' },
+      newer,
+    })
+    expect(await getAdjacentPosts(db, 20250101)).toEqual({
+      older: undefined,
+      newer: older,
+    })
+    expect(await getAdjacentPosts(db, 20250505)).toEqual({
+      older: newer,
+      newer: undefined,
+    })
   })
 
   it('keeps no tags for private posts', async () => {

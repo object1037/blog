@@ -28,6 +28,10 @@ vi.mock('./services/db', async (importOriginal) => {
     getPostsWithTag: async () => [post],
     getTags: async () => [{ name: 'tag', count: 1 }],
     deletePost: async () => {},
+    getAdjacentPosts: async () => ({
+      older: { date: 20241231, title: 'Older' },
+      newer: undefined,
+    }),
     // Private posts are not found either
     getPostByDate: async (_db: unknown, date: number) =>
       date === post.date ? post : undefined,
@@ -154,6 +158,11 @@ test('has a title on the error page', async () => {
   expect(html).toContain('<title>500 Internal Server Error |')
   expect(html).toMatch(/<h1[^>]*>500 Internal Server Error<\/h1>/)
   log.mockRestore()
+})
+
+test('links a post to the ones before and after it', async () => {
+  const html = await (await request('/posts/20250101')).text()
+  expect(html).toContain('href="/posts/20241231"')
 })
 
 describe('images', () => {
