@@ -4,6 +4,7 @@ import {
   startAuthentication,
   startRegistration,
 } from '@simplewebauthn/browser'
+import { useState } from 'hono/jsx'
 import { KeyRound } from 'lucide'
 import * as v from 'valibot'
 import { css } from '../../styled-system/css'
@@ -112,12 +113,16 @@ const handleAuthentication = async () => {
 }
 
 export const LoginWidget = ({ nextPath }: { nextPath: string | undefined }) => {
+  const [failed, setFailed] = useState(false)
+
   const handleLogin = async () => {
+    setFailed(false)
     try {
       await handleRegistration()
       window.location.replace(resolveSafeNextPath(nextPath))
     } catch (e) {
       console.error('Error during login process:', e)
+      setFailed(true)
     }
   }
 
@@ -142,6 +147,11 @@ export const LoginWidget = ({ nextPath }: { nextPath: string | undefined }) => {
         Login with
         <LucideIcon icon={KeyRound} title="Key" />
       </button>
+      {failed && (
+        <p role="alert" class={css({ mt: '2', color: 'red.700' })}>
+          Failed to log in. Please try again
+        </p>
+      )}
     </div>
   )
 }

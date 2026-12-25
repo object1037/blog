@@ -36,7 +36,7 @@ export const postImageSchema = v.pipe(
     const image = normalizeImage(dataset.value)
     if (image === undefined) {
       addIssue({
-        message: 'image must be an uploaded image or an https:// URL',
+        message: 'Must be an uploaded image or an https:// URL',
       })
       return NEVER
     }

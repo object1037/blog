@@ -12,7 +12,10 @@ export const parseMarkdown = (markdown: string): ParsedResult => {
   if (!result.success) {
     return {
       success: false,
-      errors: result.issues.map((issue) => issue.message),
+      errors: result.issues.map((issue) => {
+        const field = v.getDotPath(issue)
+        return field ? `${field}: ${issue.message}` : issue.message
+      }),
     }
   }
 

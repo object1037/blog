@@ -29,7 +29,9 @@ test.each(['id: 20250101', 'date:', 'date: 2025-01-01'])(
   (dateLine) => {
     expect(parseMarkdown(markdown(dateLine))).toEqual({
       success: false,
-      errors: expect.arrayContaining(['Must be an 8-digit date like 20250101']),
+      errors: expect.arrayContaining([
+        'date: Must be an 8-digit date like 20250101',
+      ]),
     })
   },
 )
@@ -37,7 +39,7 @@ test.each(['id: 20250101', 'date:', 'date: 2025-01-01'])(
 test('rejects dates that do not exist', () => {
   expect(parseMarkdown(markdown('date: 20250230'))).toEqual({
     success: false,
-    errors: ['Invalid date'],
+    errors: ['date: Invalid date'],
   })
 })
 
@@ -60,6 +62,20 @@ test.each([
 ])('rejects the image "%s"', (image) => {
   expect(parseMarkdown(markdown(`date: 20250101\nimage: ${image}`))).toEqual({
     success: false,
-    errors: ['image must be an uploaded image or an https:// URL'],
+    errors: ['image: Must be an uploaded image or an https:// URL'],
+  })
+})
+
+test('names the fields that are left empty or have the wrong type', () => {
+  const content =
+    '---\ndate: 20250101\ntitle:\ndescription:\ntags: a\npublic:\n---\n'
+  expect(parseMarkdown(content)).toEqual({
+    success: false,
+    errors: [
+      'title: Must be text, or "" to leave it empty',
+      'description: Must be text, or "" to leave it empty',
+      'public: Must be true or false',
+      'tags: Must be a list like [a, b]',
+    ],
   })
 })
