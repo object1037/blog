@@ -3,6 +3,7 @@ import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { Meta } from '../components/meta'
 import { PostList } from '../components/postList'
+import { getPageUrl } from '../lib/pageUrl'
 import { cacheable } from '../middlewares/cache'
 import { getPublicPosts } from '../services/db'
 
@@ -15,6 +16,7 @@ export default createRoute(
         v.pipe(v.string(), v.transform(Number), v.number()),
       ),
     }),
+    (result, c) => (result.success ? undefined : c.redirect('/')),
   ),
   async (c) => {
     const { cursor } = c.req.valid('query')
@@ -22,6 +24,7 @@ export default createRoute(
     const posts = await getPublicPosts(c.env.DB, pageSize + 1, cursor)
     const hasMore = posts.length === pageSize + 1
     const isTop = cursor === undefined
+    const url = getPageUrl(c.req.url)
 
     if (posts.length === 0 && cursor) {
       return c.redirect('/')
@@ -29,7 +32,11 @@ export default createRoute(
 
     return c.render(
       <>
-        <Meta title="" description="object1037 Blog" url={c.req.url} />
+        <Meta
+          title=""
+          description="object1037 Blog"
+          url={isTop ? url : `${url}?cursor=${cursor}`}
+        />
         <PostList
           posts={posts.slice(0, pageSize)}
           hasMore={hasMore}

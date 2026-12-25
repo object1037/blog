@@ -24,6 +24,7 @@ export type PostInput = Omit<FrontMatter, 'tags' | 'image'> & {
 }
 
 const DATE_FORMAT_ERROR = 'Must be an 8-digit date like 20250101'
+const TEXT_ERROR = 'Must be text, or "" to leave it empty'
 
 const frontmatterSchema = v.object({
   date: v.pipe(
@@ -53,10 +54,10 @@ const frontmatterSchema = v.object({
       )
     }, 'Invalid date'),
   ),
-  title: v.string(),
-  description: v.string(),
-  public: v.boolean(),
-  tags: v.array(v.string()),
+  title: v.string(TEXT_ERROR),
+  description: v.string(TEXT_ERROR),
+  public: v.boolean('Must be true or false'),
+  tags: v.array(v.string(), 'Must be a list like [a, b]'),
   image: v.optional(postImageSchema),
 })
 

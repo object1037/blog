@@ -4,6 +4,7 @@ import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { imageMarkdown, imageUrl } from '../lib/imageFile'
 import { warnIfNotPurged } from '../lib/purgeWarning'
+import { alertFailure, send } from '../lib/send'
 import { convertToWebp } from '../lib/webp.client'
 import { ImageItem } from './imageItem'
 
@@ -72,39 +73,32 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
   })
 
   const addImage = async (e: Event) => {
-    const file = (e.target as HTMLInputElement).files?.[0]
+    const input = e.target as HTMLInputElement
+    const file = input.files?.[0]
     if (!file) {
       console.error('No file selected')
       return
     }
 
-    const webp = await convertToWebp(file)
-    if (!webp) {
-      console.error('Failed to convert to WebP')
-      return
-    }
+    // Selecting the same file again would not be a change otherwise
+    input.value = ''
 
-    const formData = new FormData()
-    formData.append('file', webp)
+    let name: string
     try {
-      const res = await fetch(imageUrl(webp.name), {
-        method: 'PUT',
-        body: formData,
-      })
-      if (!res.ok) {
-        throw new Error('Failed to upload image')
-      }
-      warnIfNotPurged(res)
+      const webp = await convertToWebp(file)
+      if (!webp) throw new Error('Failed to convert to WebP')
+      name = webp.name
+
+      const body = new FormData()
+      body.append('file', webp)
+      warnIfNotPurged(await send(imageUrl(name), { method: 'PUT', body }))
     } catch (e) {
-      console.error(e)
+      alertFailure('Failed to upload the image', e)
       return
     }
 
-    setImages((prev) => [
-      webp.name,
-      ...prev.filter((image) => image !== webp.name),
-    ])
-    await navigator.clipboard.writeText(imageMarkdown(webp.name))
+    setImages((prev) => [name, ...prev.filter((image) => image !== name)])
+    await navigator.clipboard.writeText(imageMarkdown(name))
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }

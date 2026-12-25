@@ -67,6 +67,8 @@ export const PostCard = ({
   })
 
   const dateTime = getDatetime(post.date)
+  const postUrl = `/posts/${post.date}`
+  const editUrl = `${postUrl}/edit`
 
   return (
     <div
@@ -76,7 +78,8 @@ export const PostCard = ({
         post.public === false && css({ borderColor: 'orange.300' }),
       )}
     >
-      <a href={`/posts/${post.date}`} class={linkStyle}>
+      {/* Private posts have no page */}
+      <a href={post.public === false ? editUrl : postUrl} class={linkStyle}>
         <div>
           <h2 class={titleStyle}>{post.title}</h2>
           <p>{post.description}</p>
@@ -86,7 +89,7 @@ export const PostCard = ({
         </time>
       </a>
       {dash && (
-        <a href={`/posts/${post.date}/edit`} class={editButtonStyle}>
+        <a href={editUrl} class={editButtonStyle}>
           EDIT
         </a>
       )}

@@ -4,6 +4,7 @@ import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { imageMarkdown, imageUrl } from '../lib/imageFile'
 import { warnIfNotPurged } from '../lib/purgeWarning'
+import { alertFailure, send } from '../lib/send'
 
 export const ImageItem = ({
   image,
@@ -70,14 +71,12 @@ export const ImageItem = ({
     if (!window.confirm(`Delete image ${image}?`)) {
       return
     }
-    const res = await fetch(imageUrl(image), {
-      method: 'DELETE',
-    })
-    if (!res.ok) {
-      console.error('Failed to delete image')
+    try {
+      warnIfNotPurged(await send(imageUrl(image), { method: 'DELETE' }))
+    } catch (e) {
+      alertFailure('Failed to delete the image', e)
       return
     }
-    warnIfNotPurged(res)
     onDelete()
   }
 

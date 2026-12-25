@@ -24,7 +24,10 @@ export const TagList = ({ tags }: { tags: Tags }) => {
     <ul class={wrap()}>
       {tags.map((tag) => (
         <li key={tag.name}>
-          <a href={`/tags/${tag.name}`} class={cx('group', tagStyle)}>
+          <a
+            href={`/tags/${encodeURIComponent(tag.name)}`}
+            class={cx('group', tagStyle)}
+          >
             <span>{tag.name}</span>
             {tag.count > 0 && <span class={countStyle}>{tag.count}</span>}
           </a>

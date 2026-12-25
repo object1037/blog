@@ -3,13 +3,10 @@ import { etag } from 'hono/etag'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { cacheable } from '../../../middlewares/cache'
+import { dateParam } from '../../../middlewares/dateParam'
 import { requireAuth } from '../../../middlewares/requireAuth'
 import { getPostByDate } from '../../../services/db'
 import { ogImageKey } from '../../../services/ogImage'
-
-const paramSchema = v.object({
-  date: v.pipe(v.string(), v.transform(Number), v.number()),
-})
 
 const imageFileSchema = v.pipe(
   v.file(),
@@ -21,7 +18,7 @@ const imageFileSchema = v.pipe(
 // /api/purge-posts after the last image
 export const PUT = createRoute(
   requireAuth,
-  vValidator('param', paramSchema),
+  dateParam,
   vValidator('form', v.object({ file: imageFileSchema })),
   async (c) => {
     const { date } = c.req.valid('param')
@@ -39,7 +36,7 @@ export const PUT = createRoute(
 )
 
 export default createRoute(
-  vValidator('param', paramSchema),
+  dateParam,
   cacheable({ tag: 'posts', browser: 'public, max-age=14400' }),
   etag(),
   async (c) => {

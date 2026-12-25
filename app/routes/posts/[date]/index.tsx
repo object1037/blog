@@ -1,8 +1,6 @@
-import { vValidator } from '@hono/valibot-validator'
 import { raw } from 'hono/html'
 import { jsxRenderer } from 'hono/jsx-renderer'
 import { createRoute } from 'honox/factory'
-import * as v from 'valibot'
 import { css } from '../../../../styled-system/css'
 import { hstack } from '../../../../styled-system/patterns'
 import { LinkCard } from '../../../components/linkCard'
@@ -12,15 +10,13 @@ import { Highlight } from '../../../islands/highlight'
 import { Share } from '../../../islands/share'
 import { ToC } from '../../../islands/toc'
 import { ToCMobile } from '../../../islands/tocMobile'
-import { getDatetime } from '../../../lib/getDatetime'
+import { getDatetime, getYearsSince } from '../../../lib/getDatetime'
 import { markdownToParts } from '../../../lib/markdown'
+import { getPageUrl } from '../../../lib/pageUrl'
 import { cacheable } from '../../../middlewares/cache'
+import { dateParam } from '../../../middlewares/dateParam'
 import { getPostByDate } from '../../../services/db'
 import { resolveOgImage } from '../../../services/ogImage'
-
-const paramSchema = v.object({
-  date: v.pipe(v.string(), v.transform(Number), v.number()),
-})
 
 // Send the article right away, and its link cards as they are fetched
 const streamingRenderer = jsxRenderer(
@@ -29,7 +25,7 @@ const streamingRenderer = jsxRenderer(
 )
 
 export default createRoute(
-  vValidator('param', paramSchema),
+  dateParam,
   cacheable({ tag: 'posts', browser: 'no-cache' }),
   streamingRenderer,
   async (c) => {
@@ -41,6 +37,7 @@ export default createRoute(
 
     const parsed = markdownToParts(post.content)
     const { origin } = new URL(c.req.url)
+    const url = getPageUrl(c.req.url)
     const image = await resolveOgImage(c.env, post, origin)
 
     const timeStyle = hstack({
@@ -68,17 +65,14 @@ export default createRoute(
     })
 
     const dateTime = getDatetime(post.date)
-    const now = new Date()
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const diffMs = today.getTime() - new Date(dateTime).getTime()
-    const diffYears = Math.round(diffMs / (1000 * 60 * 60 * 24 * 365))
+    const diffYears = getYearsSince(post.date, new Date())
 
     return c.render(
       <>
         <Meta
           title={post.title}
           description={post.description}
-          url={c.req.url}
+          url={url}
           type="article"
           image={image}
         />
@@ -96,7 +90,7 @@ export default createRoute(
             link ? <LinkCard link={link} skeleton={html} /> : raw(html),
           )}
         </div>
-        <Share title={post.title} url={c.req.url} />
+        <Share title={post.title} url={url} />
         <aside class={tocStyle}>
           <ToC />
         </aside>

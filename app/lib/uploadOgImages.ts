@@ -1,14 +1,6 @@
 import type { OgPost } from './ogImage'
 import { warnIfNotPurged, warnNotPurged } from './purgeWarning'
-
-/** requireAuth redirects to the login page, which is not an error by itself */
-const send = async (url: string, init: RequestInit) => {
-  const res = await fetch(url, init)
-  if (!res.ok || res.redirected) {
-    throw new Error(`${init.method} ${url} failed with ${res.status}`)
-  }
-  return res
-}
+import { send } from './send'
 
 /** Returns the posts whose image could not be updated */
 export const uploadOgImages = async (
