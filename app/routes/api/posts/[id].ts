@@ -5,7 +5,7 @@ import { requireAuth } from '../../../middlewares/requireAuth'
 import { purgeCache } from '../../../services/cache'
 import { deletePost, updatePost } from '../../../services/db'
 import { parseMarkdown } from '../../../services/markdown'
-import { ogImageKey, toOgPost } from '../../../services/ogImage'
+import { deleteOgImage, toOgPost } from '../../../services/ogImage'
 
 const paramSchema = v.object({
   id: v.pipe(v.string(), v.transform(Number), v.number()),
@@ -33,9 +33,13 @@ export const PUT = createRoute(
     if (status === 'date-taken') {
       return c.json({ errors: ['Another post already has this date'] }, 409)
     }
+    const ogPost = toOgPost(result.frontmatter)
+    if (!ogPost) {
+      await deleteOgImage(c.env, id)
+    }
     await purgeCache(c, 'posts')
 
-    return c.json({ date: rest.date, ogPost: toOgPost(result.frontmatter) })
+    return c.json({ date: rest.date, ogPost })
   },
 )
 
@@ -45,12 +49,7 @@ export const DELETE = createRoute(
   async (c) => {
     const { id } = c.req.valid('param')
     await deletePost(c.env.DB, id)
-    try {
-      await c.env.BUCKET.delete(ogImageKey(c.env.RP_ID, id))
-    } catch (e) {
-      // Nothing refers to the image anymore
-      console.error('Failed to delete the OGP image:', e)
-    }
+    await deleteOgImage(c.env, id)
     await purgeCache(c, 'posts')
     return c.body(null, 204)
   },

@@ -146,16 +146,23 @@ export const getAllPosts = async (db_binding: D1Database) => {
 }
 
 /** The public posts that do not bring their own image */
-export const getOgPosts = async (db_binding: D1Database): Promise<OgPost[]> => {
+export const getOgPosts = async (
+  db_binding: D1Database,
+): Promise<(OgPost & { id: number })[]> => {
   const results = await drizzle(db_binding)
-    .select({ title: posts.title, date: posts.date, content: posts.content })
+    .select({
+      id: posts.id,
+      title: posts.title,
+      date: posts.date,
+      content: posts.content,
+    })
     .from(posts)
     .where(eq(posts.public, true))
     .orderBy(desc(posts.date))
 
   return results
     .filter(({ content }) => !getPostImage(content))
-    .map(({ title, date }) => ({ title, date }))
+    .map(({ id, title, date }) => ({ id, title, date }))
 }
 
 // Private posts have no tags in the database

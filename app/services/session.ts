@@ -1,11 +1,24 @@
 import type { Context, Env } from 'hono'
-import { deleteCookie, setSignedCookie } from 'hono/cookie'
+import {
+  deleteCookie,
+  getCookie,
+  setCookie,
+  setSignedCookie,
+} from 'hono/cookie'
 import * as v from 'valibot'
 
 const sessionSchema = v.object({
   createdAt: v.number(),
   userAgent: v.string(),
 })
+
+// KV goes on listing deleted keys for a minute or more, so the browser remembers
+// which sessions it has logged out until then
+const LOGGED_OUT_COOKIE = 'loggedOut'
+const LOGGED_OUT_MAX_AGE = 300 // 5 Minutes
+
+const getLoggedOutIds = (c: Context<Env>) =>
+  getCookie(c, LOGGED_OUT_COOKIE)?.split('.') ?? []
 
 export type Session = Awaited<ReturnType<typeof getSessions>>[number]
 
@@ -30,19 +43,21 @@ export const createSession = async (c: Context<Env>) => {
 }
 
 export const deleteSession = async (c: Context<Env>, id: string) => {
-  const sessionId = c.get('sessionId')
-  if (sessionId === id) {
-    await Promise.all([
-      deleteCookie(c, 'sessionId', {
-        secure: true,
-      }),
-      c.env.KV.delete(`session:${id}`),
-    ])
-    return { loggedOutSelf: true }
+  const loggedOutSelf = c.get('sessionId') === id
+  if (loggedOutSelf) {
+    deleteCookie(c, 'sessionId', {
+      secure: true,
+    })
   }
-
   await c.env.KV.delete(`session:${id}`)
-  return { loggedOutSelf: false }
+  setCookie(c, LOGGED_OUT_COOKIE, [...getLoggedOutIds(c), id].join('.'), {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Strict',
+    maxAge: LOGGED_OUT_MAX_AGE,
+  })
+
+  return { loggedOutSelf }
 }
 
 export const getSessions = async (c: Context<Env>) => {
@@ -62,5 +77,6 @@ export const getSessions = async (c: Context<Env>) => {
     }
   })
 
-  return sessions
+  const loggedOutIds = getLoggedOutIds(c)
+  return sessions.filter(({ id }) => !loggedOutIds.includes(id))
 }

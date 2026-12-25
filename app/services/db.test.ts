@@ -199,8 +199,8 @@ describe('saving posts', () => {
     await createPost(db, post(20250104, 'b'), [])
 
     expect(await getOgPosts(db)).toEqual([
-      { title: 'b', date: 20250104 },
-      { title: 'a', date: 20250101 },
+      { id: await idOf(20250104), title: 'b', date: 20250104 },
+      { id: await idOf(20250101), title: 'a', date: 20250101 },
     ])
   })
 

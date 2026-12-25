@@ -31,3 +31,23 @@ export const uploadOgImages = async (
   }
   return failed
 }
+
+/** Also deletes the images that no post needs. Returns what went wrong */
+export const updateOgImages = async (
+  ...args: Parameters<typeof uploadOgImages>
+): Promise<string[]> => {
+  const errors: string[] = []
+  const failed = await uploadOgImages(...args)
+  if (failed.length > 0) {
+    const list = failed.map(({ date, title }) => `${date} ${title}`)
+    errors.push('Failed to generate the images of:', ...list)
+  }
+
+  try {
+    warnIfNotPurged(await send('/api/unused-og-images', { method: 'DELETE' }))
+  } catch (e) {
+    console.error(e)
+    errors.push('Failed to delete the unused images')
+  }
+  return errors
+}
