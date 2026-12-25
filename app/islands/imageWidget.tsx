@@ -1,11 +1,11 @@
-import { useState } from 'hono/jsx'
-import { Trash, Upload } from 'lucide'
+import { useEffect, useRef, useState } from 'hono/jsx'
+import { Loader, Trash, Upload } from 'lucide'
 import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import { imageMarkdown, imageUrl } from '../lib/imageFile'
 import { warnIfNotPurged } from '../lib/purgeWarning'
 import { alertFailure, send } from '../lib/send'
-import { convertToWebp } from '../lib/webp.client'
+import { canConvertToWebp, convertToWebp } from '../lib/webp.client'
 import { ImageItem } from './imageItem'
 
 export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
@@ -13,6 +13,12 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
   const [copied, setCopied] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  // Unknown until the browser runs this
+  const [canUpload, setCanUpload] = useState<boolean | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => setCanUpload(canConvertToWebp()), [])
 
   const wrapperStyle = css({
     display: 'flex',
@@ -49,15 +55,17 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
     p: '2.5',
     rounded: 'lg',
     borderWidth: '1px',
-    cursor: 'pointer',
+    cursor: { base: 'pointer', _disabled: 'default' },
+    color: { _disabled: 'neutral.500' },
     transition: 'colors',
   })
   const normalColor = css({
-    borderColor: 'neutral.200',
-    _hover: {
-      borderColor: 'neutral.400',
+    borderColor: {
+      base: 'neutral.200',
+      _hover: { _enabled: 'neutral.400' },
     },
   })
+  const spinStyle = css({ animation: 'spin' })
   const copiedColor = css({
     bg: 'emerald.100',
     borderColor: 'emerald.300',
@@ -84,6 +92,7 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
     input.value = ''
 
     let name: string
+    setIsUploading(true)
     try {
       const webp = await convertToWebp(file)
       if (!webp) throw new Error('Failed to convert to WebP')
@@ -95,6 +104,8 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
     } catch (e) {
       alertFailure('Failed to upload the image', e)
       return
+    } finally {
+      setIsUploading(false)
     }
 
     setImages((prev) => [name, ...prev.filter((image) => image !== name)])
@@ -124,15 +135,28 @@ export const ImageWidget = ({ images: initImages }: { images: string[] }) => {
           <LucideIcon icon={Trash} title="Toggle delete buttons" />
         </button>
         <form class={css({ display: 'flex' })}>
-          <label
-            for="fileInput"
+          <button
+            type="button"
+            disabled={!canUpload || isUploading}
             class={cx(buttonStyle, copied ? copiedColor : normalColor)}
+            onClick={() => fileInputRef.current?.click()}
           >
-            <LucideIcon icon={Upload} title="Add image" />
-          </label>
+            {isUploading ? (
+              <LucideIcon icon={Loader} title="Uploading" class={spinStyle} />
+            ) : (
+              <LucideIcon
+                icon={Upload}
+                title={
+                  canUpload === false
+                    ? 'This browser cannot convert images to WebP'
+                    : 'Add image'
+                }
+              />
+            )}
+          </button>
           <input
+            ref={fileInputRef}
             name="file"
-            id="fileInput"
             type="file"
             accept="image/png, image/jpeg, image/webp"
             onChange={addImage}

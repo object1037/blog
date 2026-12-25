@@ -16,7 +16,8 @@ const loadWebp = (canvas: HTMLCanvasElement): Promise<Blob> => {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (blob) {
+        // Browsers that cannot encode WebP return a PNG instead
+        if (blob?.type === 'image/webp') {
           resolve(blob)
         } else {
           reject(new Error('Failed to create WebP blob'))
@@ -52,6 +53,13 @@ const getThumbHash = async (
 
   return thumbBase64
 }
+
+/** Safari, and every browser on iOS, can show WebP but not encode it */
+export const canConvertToWebp = () =>
+  document
+    .createElement('canvas')
+    .toDataURL('image/webp')
+    .startsWith('data:image/webp')
 
 export const convertToWebp = async (file: File) => {
   const canvas = document.createElement('canvas')
