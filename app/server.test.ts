@@ -24,6 +24,7 @@ vi.mock('./services/db', async (importOriginal) => {
       return 'saved'
     },
     getPublicPosts: async () => [post],
+    getOgPosts: async () => [post],
     getPostsWithTag: async () => [post],
     getTags: async () => [{ name: 'tag', count: 1 }],
     deletePost: async () => {},
@@ -41,7 +42,9 @@ const purge = vi.fn(async (_options: { tags: string[] }) => ({
 const bucket = {
   get: vi.fn(async () => ({ body: 'image', httpEtag: '"etag"' })),
   head: vi.fn(async () => ({ etag: '0123456789' })),
-  list: vi.fn(async () => ({ objects: [] })),
+  list: vi.fn(async (_options?: R2ListOptions) => ({
+    objects: [] as { key: string }[],
+  })),
   put: vi.fn(async () => ({})),
   delete: vi.fn(async () => {}),
 }
@@ -185,11 +188,16 @@ describe('images', () => {
   })
 })
 
-const savePost = async (method: string, path: string, line = '') => {
+const savePost = async (
+  method: string,
+  path: string,
+  line = '',
+  isPublic = true,
+) => {
   const body = new FormData()
   body.append(
     'content',
-    `---\ndate: 20250101\ntitle: t\ndescription: d\ntags: []\npublic: true\n${line}\n---\n`,
+    `---\ndate: 20250101\ntitle: t\ndescription: d\ntags: []\npublic: ${isPublic}\n${line}\n---\n`,
   )
   return request(path, { method, headers: await login(), body })
 }
@@ -304,5 +312,69 @@ describe('OGP images', () => {
     expect((await request('/api/posts/1', init)).status).toBe(204)
     expect(log).toHaveBeenCalledOnce()
     log.mockRestore()
+  })
+
+  test('deletes the image once the post has its own', async () => {
+    const line = 'image: https://example.com/a.png'
+    const res = await savePost('PUT', '/api/posts/1', line)
+    expect(res.status).toBe(200)
+    expect(bucket.delete).toHaveBeenCalledExactlyOnceWith('og/localhost/1.png')
+    // Otherwise the image could be cached again before it is gone
+    expect(bucket.delete).toHaveBeenCalledBefore(purge)
+  })
+
+  test('deletes the image once the post is private', async () => {
+    await savePost('PUT', '/api/posts/1', '', false)
+    expect(bucket.delete).toHaveBeenCalledExactlyOnceWith('og/localhost/1.png')
+  })
+
+  test('keeps the image of a post without its own', async () => {
+    await savePost('PUT', '/api/posts/1')
+    expect(bucket.delete).not.toHaveBeenCalled()
+  })
+
+  test('saves the post even if its old image cannot be deleted', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    bucket.delete.mockRejectedValueOnce(new Error('unavailable'))
+    const line = 'image: https://example.com/a.png'
+    const res = await savePost('PUT', '/api/posts/1', line)
+    expect(await res.json()).toEqual({ date: 20250101, ogPost: null })
+    expect(log).toHaveBeenCalledOnce()
+    log.mockRestore()
+  })
+
+  describe('that are not used', () => {
+    const path = '/api/unused-og-images'
+    const listed = (...ids: number[]) => ({
+      objects: ids.map((id) => ({ key: `og/localhost/${id}.png` })),
+    })
+
+    test('are deleted on request', async () => {
+      bucket.list.mockResolvedValueOnce(listed(1, 2, 3))
+      const init = { method: 'DELETE', headers: await login() }
+      expect((await request(path, init)).status).toBe(204)
+      // Production and previews share the bucket
+      expect(bucket.list).toHaveBeenCalledExactlyOnceWith({
+        prefix: 'og/localhost/',
+      })
+      expect(bucket.delete).toHaveBeenCalledExactlyOnceWith([
+        'og/localhost/2.png',
+        'og/localhost/3.png',
+      ])
+      expect(purge).toHaveBeenCalledExactlyOnceWith({ tags: ['posts'] })
+    })
+
+    test('need no purge when there are none', async () => {
+      bucket.list.mockResolvedValueOnce(listed(1))
+      const init = { method: 'DELETE', headers: await login() }
+      expect((await request(path, init)).status).toBe(204)
+      expect(bucket.delete).not.toHaveBeenCalled()
+      expect(purge).not.toHaveBeenCalled()
+    })
+
+    test('need a login to be deleted', async () => {
+      expect((await request(path, { method: 'DELETE' })).status).toBe(302)
+      expect(bucket.list).not.toHaveBeenCalled()
+    })
   })
 })

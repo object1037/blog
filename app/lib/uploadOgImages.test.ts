@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { PURGE_FAILED } from './purgeWarning'
-import { uploadOgImages } from './uploadOgImages'
+import { updateOgImages, uploadOgImages } from './uploadOgImages'
 
 const a = { title: 'a', date: 20250101 }
 const b = { title: 'b', date: 20250102 }
 const PURGE = 'POST /api/purge-posts'
+const CLEAN = 'DELETE /api/unused-og-images'
 
 const render = async () => new Blob(['x'], { type: 'image/png' })
 const redirected = () =>
@@ -13,13 +14,16 @@ const redirected = () =>
 const mockFetch = ({
   upload = () => Response.json({ success: true }),
   purge = () => new Response(null, { status: 204 }),
+  clean = () => new Response(null, { status: 204 }),
 }: {
   upload?: () => Response
   purge?: () => Response
+  clean?: () => Response
 } = {}) => {
   const requests: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     requests.push(`${init.method} ${url}`)
+    if (init.method === 'DELETE') return clean()
     return init.method === 'POST' ? purge() : upload()
   })
   return requests
@@ -86,4 +90,28 @@ test.each([
   mockFetch({ purge })
   expect(await uploadOgImages([a], render)).toEqual([])
   expect(alert).toHaveBeenCalledOnce()
+})
+
+describe('updateOgImages', () => {
+  test('deletes the unused images after the uploads', async () => {
+    const requests = mockFetch()
+    expect(await updateOgImages([a], render)).toEqual([])
+    expect(requests).toEqual(['PUT /posts/20250101/og.png', PURGE, CLEAN])
+  })
+
+  test('deletes them even if no post needs an image', async () => {
+    const requests = mockFetch()
+    expect(await updateOgImages([], render)).toEqual([])
+    expect(requests).toEqual([CLEAN])
+  })
+
+  test('returns everything that failed', async () => {
+    mockFetch({ upload: redirected, clean: redirected })
+    expect(await updateOgImages([a, b], render)).toEqual([
+      'Failed to generate the images of:',
+      '20250101 a',
+      '20250102 b',
+      'Failed to delete the unused images',
+    ])
+  })
 })

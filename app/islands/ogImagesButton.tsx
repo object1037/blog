@@ -4,7 +4,7 @@ import { css, cx } from '../../styled-system/css'
 import { LucideIcon } from '../components/lucideIcon'
 import type { OgPost } from '../lib/ogImage'
 import { renderOgImage } from '../lib/ogImage.client'
-import { uploadOgImages } from '../lib/uploadOgImages'
+import { updateOgImages } from '../lib/uploadOgImages'
 
 export const OgImagesButton = ({ posts }: { posts: OgPost[] }) => {
   const [done, setDone] = useState<number | null>(null)
@@ -42,11 +42,10 @@ export const OgImagesButton = ({ posts }: { posts: OgPost[] }) => {
 
   const handleClick = async () => {
     setDone(0)
-    const failed = await uploadOgImages(posts, renderOgImage, setDone)
+    const errors = await updateOgImages(posts, renderOgImage, setDone)
     setDone(null)
-    if (failed.length > 0) {
-      const list = failed.map(({ date, title }) => `${date} ${title}`)
-      alert(['Failed to generate the images of:', ...list].join('\n'))
+    if (errors.length > 0) {
+      alert(errors.join('\n'))
       return
     }
     setUpdated(true)
@@ -56,11 +55,11 @@ export const OgImagesButton = ({ posts }: { posts: OgPost[] }) => {
   return (
     <button
       type="button"
-      disabled={isRunning || posts.length === 0}
+      disabled={isRunning}
       onClick={handleClick}
       class={cx(buttonStyle, updated ? updatedColor : normalColor)}
     >
-      <LucideIcon icon={ImageSparkles} title="Generate OGP images" />
+      <LucideIcon icon={ImageSparkles} title="Update OGP images" />
       {isRunning && (
         <span class={progressStyle}>
           {done}/{posts.length}
