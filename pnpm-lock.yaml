@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@hono/valibot-validator':
         specifier: ^0.6.3
-        version: 0.6.3(hono@4.13.28)(valibot@1.6.0(typescript@5.9.3))
+        version: 0.6.3(hono@5.0.5)(valibot@1.6.0(typescript@5.9.3))
       '@simplewebauthn/browser':
         specifier: ^14.2.0
         version: 14.2.0
@@ -27,11 +27,11 @@ importers:
         specifier: ^4.5.0
         version: 4.5.0
       hono:
-        specifier: 4.13.28
-        version: 4.13.28
+        specifier: 5.0.5
+        version: 5.0.5
       honox:
         specifier: ^0.1.64
-        version: 0.1.64(hono@4.13.28)(miniflare@5.20261217.1(@types/node@26.6.12))
+        version: 0.1.64(hono@5.0.5)(miniflare@5.20261217.1(@types/node@26.6.12))
       lucide:
         specifier: ^1.96.0
         version: 1.96.0
@@ -1920,9 +1920,9 @@ packages:
     engines: {node: '>=0.6.0'}
     hasBin: true
 
-  hono@4.13.28:
-    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.5:
+    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
+    engines: {node: '>=22.12.0'}
 
   honox@0.1.64:
     resolution: {integrity: sha512-EbcXUouWTnxld3TK2u0bRwM6uW14xVzDUSPlbihy3TGHZPbRCrz5Xv6NXDN9KIL7GqAd6uZ5TVYHLFenqpsF5A==}
@@ -2836,19 +2836,19 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/node-server@1.19.20(hono@4.13.28)':
+  '@hono/node-server@1.19.20(hono@5.0.5)':
     dependencies:
-      hono: 4.13.28
+      hono: 5.0.5
 
-  '@hono/valibot-validator@0.6.3(hono@4.13.28)(valibot@1.6.0(typescript@5.9.3))':
+  '@hono/valibot-validator@0.6.3(hono@5.0.5)(valibot@1.6.0(typescript@5.9.3))':
     dependencies:
-      hono: 4.13.28
+      hono: 5.0.5
       valibot: 1.6.0(typescript@5.9.3)
 
-  '@hono/vite-dev-server@0.25.3(hono@4.13.28)(miniflare@5.20261217.1(@types/node@26.6.12))':
+  '@hono/vite-dev-server@0.25.3(hono@5.0.5)(miniflare@5.20261217.1(@types/node@26.6.12))':
     dependencies:
-      '@hono/node-server': 1.19.20(hono@4.13.28)
-      hono: 4.13.28
+      '@hono/node-server': 1.19.20(hono@5.0.5)
+      hono: 5.0.5
       minimatch: 9.0.9
     optionalDependencies:
       miniflare: 5.20261217.1(@types/node@26.6.12)
@@ -3853,16 +3853,16 @@ snapshots:
     dependencies:
       minimist: 1.2.8
 
-  hono@4.13.28: {}
+  hono@5.0.5: {}
 
-  honox@0.1.64(hono@4.13.28)(miniflare@5.20261217.1(@types/node@26.6.12)):
+  honox@0.1.64(hono@5.0.5)(miniflare@5.20261217.1(@types/node@26.6.12)):
     dependencies:
       '@babel/generator': 7.29.1
       '@babel/parser': 7.29.3
       '@babel/traverse': 7.29.0
       '@babel/types': 7.29.0
-      '@hono/vite-dev-server': 0.25.3(hono@4.13.28)(miniflare@5.20261217.1(@types/node@26.6.12))
-      hono: 4.13.28
+      '@hono/vite-dev-server': 0.25.3(hono@5.0.5)(miniflare@5.20261217.1(@types/node@26.6.12))
+      hono: 5.0.5
       jsonc-parser: 3.3.1
       precinct: 12.2.0
     optionalDependencies:
