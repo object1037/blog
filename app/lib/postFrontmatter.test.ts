@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseMarkdown } from './markdown'
+import { parseMarkdown } from './postFrontmatter'
 
 const markdown = (dateLine: string) => `---
 ${dateLine}

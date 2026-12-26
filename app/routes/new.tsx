@@ -2,10 +2,10 @@ import { vValidator } from '@hono/valibot-validator'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
 import { EditPage, head } from '../components/editPage'
+import { parseMarkdown } from '../lib/postFrontmatter'
 import { requireAuth } from '../middlewares/requireAuth'
 import { purgeCache } from '../services/cache'
 import { createPost } from '../services/db'
-import { parseMarkdown } from '../services/markdown'
 import { listPostImages, toOgPost } from '../services/ogImage'
 
 const template = `---

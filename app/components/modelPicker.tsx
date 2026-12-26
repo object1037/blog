@@ -2,7 +2,7 @@ import { useEffect, useState } from 'hono/jsx'
 import { ChevronDown } from 'lucide'
 import * as v from 'valibot'
 import { css, cx } from '../../styled-system/css'
-import type { SelectableModel } from '../lib/aiModels'
+import type { SelectableModel } from '../lib/aiModel'
 import { LucideIcon } from './lucideIcon'
 
 const modelListSchema = v.object({

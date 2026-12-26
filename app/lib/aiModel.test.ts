@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildInput, readText, toSelectableModels } from './aiModels'
+import { buildInput, readText, toSelectableModels } from './aiModel'
 import { buildMessages } from './suggestion'
 
 type Properties = Record<string, unknown>

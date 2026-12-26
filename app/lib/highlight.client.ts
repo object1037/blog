@@ -1,29 +1,13 @@
-import Prism from 'prismjs'
-import 'prismjs/components/prism-markdown'
-import 'prismjs/components/prism-typescript'
-import 'prismjs/components/prism-jsx'
-import 'prismjs/components/prism-tsx'
-import 'prismjs/components/prism-c'
+import { type ColoredRange, getColoredRanges, tokenTypes } from './highlight'
 
-const paintTokenHighlights = (
-  codeBlock: HTMLElement,
-  tokens: (string | Prism.Token)[],
-) => {
-  let pos = 0
-  for (const token of tokens) {
-    if (typeof token !== 'string') {
-      const range = new Range()
-      if (!codeBlock.firstChild) {
-        return
-      }
-      range.setStart(codeBlock.firstChild, pos)
-      range.setEnd(codeBlock.firstChild, pos + token.length)
-
-      const alias = token.alias
-      const alias_str = Array.isArray(alias) ? alias[0] : alias
-      CSS.highlights.get(alias_str ?? token.type)?.add(range)
-    }
-    pos += token.length
+const paint = (codeBlock: HTMLElement, ranges: ColoredRange[]) => {
+  const text = codeBlock.firstChild
+  if (!text) return
+  for (const { type, start, end } of ranges) {
+    const range = new Range()
+    range.setStart(text, start)
+    range.setEnd(text, end)
+    CSS.highlights.get(type)?.add(range)
   }
 }
 
@@ -43,13 +27,8 @@ export const highlight = (
 ) => {
   if (!codeBlock) return
 
-  const grammar = Prism.languages[language]
-  if (!grammar) {
-    console.error(`${language} grammar not found`)
-    console.log(Prism.languages)
-    return
-  }
-  const tokens = Prism.tokenize(content, grammar)
+  const ranges = getColoredRanges(content, language)
+  if (!ranges) return
 
   if (reset) {
     tokenTypes.forEach((tokenType) => {
@@ -64,7 +43,7 @@ export const highlight = (
     })
   }
 
-  paintTokenHighlights(codeBlock, tokens)
+  paint(codeBlock, ranges)
 }
 
 /** Repaint every code block under `root`, dropping ranges of replaced ones */
@@ -79,45 +58,6 @@ export const highlightCodeBlocks = (root: HTMLElement) => {
   }
   for (const codeBlock of root.querySelectorAll<HTMLElement>('pre code')) {
     const language = codeBlock.className.replace('language-', '')
-    // The language name may still be incomplete while typing
-    if (language in Prism.languages) {
-      highlight(codeBlock, codeBlock.textContent, language, false)
-    }
+    highlight(codeBlock, codeBlock.textContent, language, false)
   }
 }
-
-const tokenTypes = [
-  'atrule',
-  'attr-name',
-  'attr-value',
-  'bold',
-  'boolean',
-  'builtin',
-  'cdata',
-  'char',
-  'class-name',
-  'comment',
-  'constant',
-  'deleted',
-  'doctype',
-  'entity',
-  'function',
-  'important',
-  'inserted',
-  'italic',
-  'keyword',
-  'namespace',
-  'number',
-  'operator',
-  'prolog',
-  'property',
-  'punctuation',
-  'regex',
-  'rule',
-  'selector',
-  'string',
-  'symbol',
-  'tag',
-  'url',
-  'prediction',
-]

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_MODEL } from '../lib/aiModels'
+import { DEFAULT_MODEL } from '../lib/aiModel'
 import {
   getSelectedModel,
   isQuotaExceeded,

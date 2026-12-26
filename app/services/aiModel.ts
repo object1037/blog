@@ -5,7 +5,7 @@ import {
   type ModelRef,
   readText,
   toSelectableModels,
-} from '../lib/aiModels'
+} from '../lib/aiModel'
 import { type CursorContext, cleanSuggestion } from '../lib/suggestion'
 
 const KV_KEY = 'ai-model'
