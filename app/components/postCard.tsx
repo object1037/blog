@@ -17,11 +17,17 @@ export const PostCard = ({
     transition: 'colors',
     overflow: 'hidden',
   })
+  // The link and the text need minW to get narrower than a long word, which
+  // would push the date out of the card instead of wrapping
   const linkStyle = flex({
     grow: '1',
+    minW: '0',
     justify: 'space-between',
     gap: '2',
     p: '4',
+  })
+  const textStyle = css({
+    minW: '0',
   })
   const titleStyle = css({
     fontWeight: 'semibold',
@@ -83,7 +89,7 @@ export const PostCard = ({
         href={post.public === false ? `${postUrl}/preview` : postUrl}
         class={linkStyle}
       >
-        <div>
+        <div class={textStyle}>
           <h2 class={titleStyle}>{post.title}</h2>
           <p>{post.description}</p>
         </div>
