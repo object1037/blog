@@ -1,10 +1,10 @@
 import { vValidator } from '@hono/valibot-validator'
 import { createRoute } from 'honox/factory'
 import * as v from 'valibot'
+import { parseMarkdown } from '../../../lib/postFrontmatter'
 import { requireAuth } from '../../../middlewares/requireAuth'
 import { purgeCache } from '../../../services/cache'
 import { deletePost, updatePost } from '../../../services/db'
-import { parseMarkdown } from '../../../services/markdown'
 import { deleteOgImage, toOgPost } from '../../../services/ogImage'
 
 const paramSchema = v.object({

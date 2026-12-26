@@ -1,10 +1,9 @@
 import { and, asc, count, desc, eq, gt, inArray, lt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
-import * as v from 'valibot'
-import { parseYaml } from '../lib/frontmatter'
 import type { OgPost } from '../lib/ogImage'
-import { getPostImage, postImageSchema } from '../lib/postImage'
-import * as schema from '../lib/schema'
+import type { FrontMatter } from '../lib/postFrontmatter'
+import { getPostImage } from '../lib/postImage'
+import * as schema from './schema'
 
 const { posts, postsToTags } = schema
 
@@ -16,64 +15,9 @@ export type Posts = Array<
 >
 export type AdjacentPosts = Awaited<ReturnType<typeof getAdjacentPosts>>
 export type Tags = NonNullable<Awaited<ReturnType<typeof getTags>>>
-export type FrontMatter = Omit<Post, 'id' | 'content'> & {
-  public: boolean
-  image?: string | undefined
-}
 export type PostInput = Omit<FrontMatter, 'tags' | 'image'> & {
   content: string
 }
-
-const DATE_FORMAT_ERROR = 'Must be an 8-digit date like 20250101'
-const TEXT_ERROR = 'Must be text, or "" to leave it empty'
-
-const frontmatterSchema = v.object({
-  date: v.pipe(
-    v.number(DATE_FORMAT_ERROR),
-    v.integer(),
-    v.custom((input) => {
-      if (typeof input !== 'number') {
-        return false
-      }
-      const str = input.toString()
-      return /^\d{8}$/.test(str)
-    }, DATE_FORMAT_ERROR),
-    v.custom((input) => {
-      if (typeof input !== 'number') {
-        return false
-      }
-      const str = input.toString()
-      const y = Number(str.slice(0, 4))
-      const m = Number(str.slice(4, 6)) - 1 // JS months are 0-based
-      const d = Number(str.slice(6, 8))
-      const date = new Date(y, m, d)
-
-      return (
-        date.getFullYear() === y &&
-        date.getMonth() === m &&
-        date.getDate() === d
-      )
-    }, 'Invalid date'),
-  ),
-  title: v.string(TEXT_ERROR),
-  description: v.string(TEXT_ERROR),
-  public: v.boolean('Must be true or false'),
-  tags: v.array(v.string(), 'Must be a list like [a, b]'),
-  image: v.optional(postImageSchema),
-})
-
-export const parseFrontmatter = v.pipe(
-  v.string(),
-  v.transform((input) => parseYaml(input)),
-  v.transform(({ date, public: isPublic, ...rest }) => {
-    return {
-      ...rest,
-      date: Number(date),
-      public: isPublic ?? false,
-    }
-  }),
-  frontmatterSchema,
-) satisfies v.GenericSchema<string, FrontMatter>
 
 export const getPostByDate = async (
   db_binding: D1Database,

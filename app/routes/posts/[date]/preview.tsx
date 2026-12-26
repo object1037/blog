@@ -1,11 +1,11 @@
 import { createRoute } from 'honox/factory'
 import { Notice } from '../../../components/notice'
 import { PostPage } from '../../../components/postPage'
+import { parseMarkdown } from '../../../lib/postFrontmatter'
 import { dateParam } from '../../../middlewares/dateParam'
 import { requireAuth } from '../../../middlewares/requireAuth'
 import { streamingRenderer } from '../../../middlewares/streamingRenderer'
 import { getPostByDate } from '../../../services/db'
-import { parseMarkdown } from '../../../services/markdown'
 
 // Apart from the public page, whose responses are cached for everyone
 export default createRoute(
