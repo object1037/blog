@@ -6,6 +6,7 @@ const save = vi.hoisted(() => vi.fn())
 const markdown = vi.hoisted(
   () => '---\ndate: 20250101\ntitle: Title\npublic: true\n---\nHello',
 )
+const getPublicPosts = vi.hoisted(() => vi.fn())
 vi.mock('./services/db', async (importOriginal) => {
   const post = {
     id: 1,
@@ -16,6 +17,7 @@ vi.mock('./services/db', async (importOriginal) => {
     public: true,
     tags: ['tag'],
   }
+  getPublicPosts.mockImplementation(async () => [post])
   return {
     ...(await importOriginal<typeof import('./services/db')>()),
     createPost: async (_db: unknown, saved: unknown) => {
@@ -26,7 +28,7 @@ vi.mock('./services/db', async (importOriginal) => {
       save(saved)
       return 'saved'
     },
-    getPublicPosts: async () => [post],
+    getPublicPosts,
     getOgPosts: async () => [post],
     getPostsWithTag: async () => [post],
     getTags: async () => [{ name: 'tag', count: 1 }],
@@ -109,18 +111,22 @@ test.each([
   expect(res.headers.get('Cache-Control')).toBe('private, no-store')
 })
 
-test.each(['/', '/?cursor=20250102', '/tags', '/tags/tag', '/posts/20250101'])(
-  '%s is cached until a post changes',
-  async (path) => {
-    const res = await request(path)
-    expect(res.status).toBe(200)
-    expect(res.headers.get('Cache-Control')).toBe('no-cache')
-    expect(res.headers.get('Cloudflare-CDN-Cache-Control')).toBe(
-      'public, max-age=86400',
-    )
-    expect(res.headers.get('Cache-Tag')).toBe('posts')
-  },
-)
+test.each([
+  '/',
+  '/?cursor=20250102',
+  '/tags',
+  '/tags/tag',
+  '/posts/20250101',
+  '/feed.xml',
+])('%s is cached until a post changes', async (path) => {
+  const res = await request(path)
+  expect(res.status).toBe(200)
+  expect(res.headers.get('Cache-Control')).toBe('no-cache')
+  expect(res.headers.get('Cloudflare-CDN-Cache-Control')).toBe(
+    'public, max-age=86400',
+  )
+  expect(res.headers.get('Cache-Tag')).toBe('posts')
+})
 
 test.each([
   ['/posts/20250101?utm_source=x', '/posts/20250101'],
@@ -183,6 +189,40 @@ test('has a title on the error page', async () => {
 test('links a post to the ones before and after it', async () => {
   const html = await (await request('/posts/20250101')).text()
   expect(html).toContain('href="/posts/20241231"')
+})
+
+describe('feed', () => {
+  test('has the newest public posts', async () => {
+    const res = await request('/feed.xml')
+    expect(res.headers.get('Content-Type')).toBe(
+      'application/atom+xml; charset=utf-8',
+    )
+    expect(getPublicPosts).toHaveBeenCalledExactlyOnceWith(undefined, 20)
+    expect(await res.text()).toContain(
+      '<id>http://localhost/posts/20250101</id>',
+    )
+  })
+
+  test('is not sent again to readers that already have it', async () => {
+    const etag = (await request('/feed.xml')).headers.get('ETag') ?? ''
+    const res = await request('/feed.xml', {
+      headers: { 'If-None-Match': etag },
+    })
+    expect(res.status).toBe(304)
+    expect(res.headers.get('Cache-Tag')).toBe('posts')
+  })
+
+  test.each(['/', '/posts/20250101', '/missing'])(
+    'can be found from %s',
+    async (path) => {
+      const html = await (await request(path)).text()
+      const head = html.slice(0, html.indexOf('</head>'))
+      expect(head).toMatch(
+        /<link rel="alternate" type="application\/atom\+xml"[^>]* href="\/feed.xml"/,
+      )
+      expect(html).toMatch(/<a href="\/feed.xml"/)
+    },
+  )
 })
 
 describe('Markdown of a post', () => {

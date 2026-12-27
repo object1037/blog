@@ -4,6 +4,8 @@ import { css } from '../../styled-system/css'
 import { container, divider } from '../../styled-system/patterns'
 import { Footer } from '../components/footer'
 import { Header } from '../components/header'
+import { FEED_PATH, FEED_TYPE } from '../lib/feed'
+import { SITE_NAME } from '../lib/siteName'
 
 export default jsxRenderer(({ children, heading, isDashboard }) => {
   const mainStyle = container({
@@ -28,6 +30,12 @@ export default jsxRenderer(({ children, heading, isDashboard }) => {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" href="/favicon.ico" />
+        <link
+          rel="alternate"
+          type={FEED_TYPE}
+          title={SITE_NAME}
+          href={FEED_PATH}
+        />
         <Link href="/app/styles/index.css" rel="stylesheet" />
         <Script src="/app/client.ts" async />
         {import.meta.env.DEV && <script type="module" src="/@vite/client" />}

@@ -1,5 +1,7 @@
+import { Rss } from 'lucide'
 import { css } from '../../styled-system/css'
 import { container, hstack } from '../../styled-system/patterns'
+import { FEED_PATH } from '../lib/feed'
 import { GithubIcon, TwitterIcon } from './brandIcons'
 import { IconLink } from './iconLink'
 
@@ -42,6 +44,12 @@ export const Footer = () => {
             href="https://twitter.com/object1037"
             icon={TwitterIcon}
             title="Twitter"
+            class={iconLinkStyle}
+          />
+          <IconLink
+            href={FEED_PATH}
+            icon={Rss}
+            title="RSS"
             class={iconLinkStyle}
           />
         </address>
