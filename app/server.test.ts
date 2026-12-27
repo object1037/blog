@@ -194,9 +194,7 @@ test('links a post to the ones before and after it', async () => {
 describe('feed', () => {
   test('has the newest public posts', async () => {
     const res = await request('/feed.xml')
-    expect(res.headers.get('Content-Type')).toBe(
-      'application/atom+xml; charset=utf-8',
-    )
+    expect(res.headers.get('Content-Type')).toBe('text/xml; charset=utf-8')
     expect(getPublicPosts).toHaveBeenCalledExactlyOnceWith(undefined, 20)
     expect(await res.text()).toContain(
       '<id>http://localhost/posts/20250101</id>',
